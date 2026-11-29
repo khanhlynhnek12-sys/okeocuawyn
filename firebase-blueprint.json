@@ -1,0 +1,495 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator account record for managing the site.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified administrator email address.",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the admin record was created."
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Shared appearance, homepage announcement, greeting, and featured candy character configuration.",
+      "type": "object",
+      "properties": {
+        "avatarUrl": {
+          "type": "string",
+          "description": "Header and hero avatar image URL or compact data URI.",
+          "maxLength": 500000
+        },
+        "pageBgUrl": {
+          "type": "string",
+          "description": "Global page background image URL or compact data URI.",
+          "maxLength": 500000
+        },
+        "frameBgUrl": {
+          "type": "string",
+          "description": "Hero banner inner background image URL or compact data URI.",
+          "maxLength": 500000
+        },
+        "loadingBgUrl": {
+          "type": "string",
+          "description": "Initial loading screen image or direct video URL.",
+          "maxLength": 500000
+        },
+        "pageBgOpacity": {
+          "type": "number",
+          "description": "Opacity for global page background between 0.15 and 1.0."
+        },
+        "frameBgOpacity": {
+          "type": "number",
+          "description": "Opacity for hero frame background between 0.15 and 1.0."
+        },
+        "loadingBgOpacity": {
+          "type": "number",
+          "description": "Opacity for initial loading background between 0.15 and 1.0."
+        },
+        "homeAnnouncement": {
+          "type": "string",
+          "description": "Editable homepage announcement or featured banner subtitle.",
+          "maxLength": 300
+        },
+        "homeGreeting": {
+          "type": "string",
+          "description": "Editable homepage greeting line below the announcement.",
+          "maxLength": 300
+        },
+        "featuredCharacterId": {
+          "type": "string",
+          "description": "ID of the pinned character of the week.",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "avatarUrl",
+        "pageBgUrl",
+        "frameBgUrl",
+        "loadingBgUrl",
+        "pageBgOpacity",
+        "frameBgOpacity",
+        "loadingBgOpacity",
+        "homeAnnouncement",
+        "homeGreeting",
+        "featuredCharacterId",
+        "updatedAt"
+      ]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "A candy character card displayed in O chua keo.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Character display name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "genre": {
+          "type": "string",
+          "description": "Story genre or category.",
+          "maxLength": 80
+        },
+        "flavor": {
+          "type": "string",
+          "description": "Custom candy flavor label entered by the admin.",
+          "maxLength": 80
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Character portrait image URL or compressed data URI.",
+          "maxLength": 600000
+        },
+        "backstory": {
+          "type": "string",
+          "description": "Character backstory description.",
+          "maxLength": 6000
+        },
+        "firstMessage": {
+          "type": "string",
+          "description": "Opening message for the character.",
+          "maxLength": 4000
+        },
+        "characterLink": {
+          "type": "string",
+          "description": "External link to the character.",
+          "maxLength": 1000
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Number of hearts/likes received from visitors."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag for public showcase list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the character was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the character was last modified."
+        }
+      },
+      "required": [
+        "name",
+        "genre",
+        "flavor",
+        "imageUrl",
+        "backstory",
+        "firstMessage",
+        "characterLink",
+        "likesCount",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LoveFeedback": {
+      "title": "LoveFeedback",
+      "description": "Visitor love note and rating submitted for a character or the site.",
+      "type": "object",
+      "properties": {
+        "characterId": {
+          "type": "string",
+          "description": "Target character ID or 'custom'.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "characterName": {
+          "type": "string",
+          "description": "Target character name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "senderName": {
+          "type": "string",
+          "description": "Nickname of the sender.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "mood": {
+          "type": "string",
+          "description": "Candy flavor mood tag.",
+          "enum": ["sweet", "heart", "spicy", "touching", "sparkle"]
+        },
+        "rating": {
+          "type": "integer",
+          "description": "Heart rating from 1 to 5."
+        },
+        "message": {
+          "type": "string",
+          "description": "Feedback message body.",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag for public diary queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the feedback was created."
+        }
+      },
+      "required": [
+        "characterId",
+        "characterName",
+        "senderName",
+        "mood",
+        "rating",
+        "message",
+        "isPublic",
+        "createdAt"
+      ]
+    },
+    "MusicTrack": {
+      "title": "MusicTrack",
+      "description": "Background music track (direct audio URL or YouTube) configured by the admin.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Song title.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "artist": {
+          "type": "string",
+          "description": "Artist or composer name.",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "videoId": {
+          "type": "string",
+          "description": "Optional YouTube 11-character video ID.",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Optional direct audio URL (.mp3, .wav, .ogg, .m4a).",
+          "maxLength": 1000
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Original audio or YouTube link.",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "order": {
+          "type": "integer",
+          "description": "Sort index in the playlist."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Visibility flag for public music player queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when updated."
+        }
+      },
+      "required": [
+        "title",
+        "artist",
+        "sourceUrl",
+        "order",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Genre": {
+      "title": "Genre",
+      "description": "Saved story genre tag managed in Admin for categorizing characters.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Display name of the genre.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Public visibility flag for genre queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the genre was saved."
+        }
+      },
+      "required": ["name", "isPublic", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public display profile and liked candy IDs for a signed-in visitor (no PII).",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "Visitor display nickname.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarUrl": {
+          "type": "string",
+          "description": "Visitor avatar URL or compact data URI.",
+          "maxLength": 400000
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short self-introduction bio.",
+          "maxLength": 200
+        },
+        "likedCharacterIds": {
+          "type": "array",
+          "description": "Bounded list of character IDs liked by the user."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "displayName",
+        "avatarUrl",
+        "bio",
+        "likedCharacterIds",
+        "updatedAt"
+      ]
+    },
+    "GachaPull": {
+      "title": "GachaPull",
+      "description": "A single candy gacha pull record owned by a visitor.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the visitor who pulled this capsule.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "rarity": {
+          "type": "string",
+          "description": "Capsule rarity tier.",
+          "enum": ["SSR", "SR", "R"]
+        },
+        "title": {
+          "type": "string",
+          "description": "Pulled character or candy fortune name.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Genre or subtitle.",
+          "maxLength": 80
+        },
+        "flavor": {
+          "type": "string",
+          "description": "Candy flavor label.",
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "description": "Fortune description text.",
+          "maxLength": 400
+        },
+        "characterId": {
+          "type": "string",
+          "description": "Linked character ID if any.",
+          "maxLength": 128
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Thumbnail URL if linked to a character.",
+          "maxLength": 500000
+        },
+        "capsuleTop": {
+          "type": "string",
+          "description": "Hex color of top capsule shell.",
+          "maxLength": 20
+        },
+        "capsuleBottom": {
+          "type": "string",
+          "description": "Hex color of bottom capsule shell.",
+          "maxLength": 20
+        },
+        "pulledAt": {
+          "type": "integer",
+          "description": "Client timestamp in ms when pulled."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "rarity",
+        "title",
+        "subtitle",
+        "flavor",
+        "note",
+        "capsuleTop",
+        "capsuleBottom",
+        "pulledAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/AdminUser"
+      },
+      "description": "Authorized admin documents."
+    },
+    "/siteConfig/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SiteConfig"
+      },
+      "description": "Shared site appearance, announcement, greeting, and featured character settings."
+    },
+    "/site_settings/{configId}": {
+      "schema": {
+        "$ref": "#/entities/SiteConfig"
+      },
+      "description": "Primary shared site appearance, avatar, background, announcement, and greeting settings."
+    },
+    "/characters/{characterId}": {
+      "schema": {
+        "$ref": "#/entities/Character"
+      },
+      "description": "Shared character showcase cards with flavor badge and likes count."
+    },
+    "/feedbacks/{feedbackId}": {
+      "schema": {
+        "$ref": "#/entities/LoveFeedback"
+      },
+      "description": "Public love notes and ratings sent to characters."
+    },
+    "/musicTracks/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/MusicTrack"
+      },
+      "description": "Legacy shared playlist tracks collection."
+    },
+    "/music_playlist/{trackId}": {
+      "schema": {
+        "$ref": "#/entities/MusicTrack"
+      },
+      "description": "Shared playlist tracks (direct audio or YouTube) managed by the admin."
+    },
+    "/genres/{genreId}": {
+      "schema": {
+        "$ref": "#/entities/Genre"
+      },
+      "description": "Shared custom genres written by the admin."
+    },
+    "/userProfiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user display profile and liked character IDs."
+    },
+    "/gachaPulls/{pullId}": {
+      "schema": {
+        "$ref": "#/entities/GachaPull"
+      },
+      "description": "Per-user candy gacha pull history records."
+    }
+  }
+}

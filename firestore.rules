@@ -1,0 +1,323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'khanhlynhnek12@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'avatarUrl',
+        'pageBgUrl',
+        'frameBgUrl',
+        'loadingBgUrl',
+        'pageBgOpacity',
+        'frameBgOpacity',
+        'loadingBgOpacity',
+        'homeAnnouncement',
+        'homeGreeting',
+        'featuredCharacterId',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'avatarUrl',
+        'pageBgUrl',
+        'frameBgUrl',
+        'loadingBgUrl',
+        'pageBgOpacity',
+        'frameBgOpacity',
+        'loadingBgOpacity',
+        'homeAnnouncement',
+        'homeGreeting',
+        'featuredCharacterId',
+        'updatedAt'
+      ]) &&
+      data.avatarUrl is string && data.avatarUrl.size() <= 500000 &&
+      data.pageBgUrl is string && data.pageBgUrl.size() <= 500000 &&
+      data.frameBgUrl is string && data.frameBgUrl.size() <= 500000 &&
+      data.loadingBgUrl is string && data.loadingBgUrl.size() <= 500000 &&
+      data.pageBgOpacity is number && data.pageBgOpacity >= 0.15 && data.pageBgOpacity <= 1.0 &&
+      data.frameBgOpacity is number && data.frameBgOpacity >= 0.15 && data.frameBgOpacity <= 1.0 &&
+      data.loadingBgOpacity is number && data.loadingBgOpacity >= 0.15 && data.loadingBgOpacity <= 1.0 &&
+      data.homeAnnouncement is string && data.homeAnnouncement.size() <= 300 &&
+      data.homeGreeting is string && data.homeGreeting.size() <= 300 &&
+      data.featuredCharacterId is string && data.featuredCharacterId.size() <= 128 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data) {
+      return data.keys().hasAll([
+        'name',
+        'genre',
+        'flavor',
+        'imageUrl',
+        'backstory',
+        'firstMessage',
+        'characterLink',
+        'likesCount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'genre',
+        'flavor',
+        'imageUrl',
+        'backstory',
+        'firstMessage',
+        'characterLink',
+        'likesCount',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+      data.genre is string && data.genre.size() <= 80 &&
+      data.flavor is string && data.flavor.size() <= 80 &&
+      data.imageUrl is string && data.imageUrl.size() <= 600000 &&
+      data.backstory is string && data.backstory.size() <= 6000 &&
+      data.firstMessage is string && data.firstMessage.size() <= 4000 &&
+      data.characterLink is string && data.characterLink.size() <= 1000 &&
+      data.likesCount is int && data.likesCount >= 0 &&
+      data.isPublic is bool && data.isPublic == true &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll([
+        'characterId',
+        'characterName',
+        'senderName',
+        'mood',
+        'rating',
+        'message',
+        'isPublic',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'characterId',
+        'characterName',
+        'senderName',
+        'mood',
+        'rating',
+        'message',
+        'isPublic',
+        'createdAt'
+      ]) &&
+      data.characterId is string && data.characterId.size() >= 1 && data.characterId.size() <= 128 &&
+      data.characterName is string && data.characterName.size() >= 1 && data.characterName.size() <= 120 &&
+      data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60 &&
+      data.mood is string && data.mood in ['sweet', 'heart', 'spicy', 'touching', 'sparkle'] &&
+      data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+      data.message is string && data.message.size() >= 1 && data.message.size() <= 600 &&
+      data.isPublic is bool && data.isPublic == true &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidMusicTrack(data) {
+      return data.keys().hasAll([
+        'title',
+        'artist',
+        'sourceUrl',
+        'order',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'artist',
+        'videoId',
+        'audioUrl',
+        'sourceUrl',
+        'order',
+        'isPublic',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+      data.artist is string && data.artist.size() >= 1 && data.artist.size() <= 140 &&
+      (!('videoId' in data) || (data.videoId is string && (data.videoId == '' || (data.videoId.size() >= 5 && data.videoId.size() <= 32 && data.videoId.matches('^[a-zA-Z0-9_\\-]+$'))))) &&
+      (!('audioUrl' in data) || (data.audioUrl is string && data.audioUrl.size() <= 1000)) &&
+      (
+        ('videoId' in data && data.videoId is string && data.videoId.size() >= 5) ||
+        ('audioUrl' in data && data.audioUrl is string && data.audioUrl.size() >= 1)
+      ) &&
+      data.sourceUrl is string && data.sourceUrl.size() >= 1 && data.sourceUrl.size() <= 1000 &&
+      data.order is int && data.order >= 0 &&
+      data.isPublic is bool && data.isPublic == true &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGenre(data) {
+      return data.keys().hasAll(['name', 'isPublic', 'createdAt']) &&
+      data.keys().hasOnly(['name', 'isPublic', 'createdAt']) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+      data.isPublic is bool && data.isPublic == true &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'displayName',
+        'avatarUrl',
+        'bio',
+        'likedCharacterIds',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'displayName',
+        'avatarUrl',
+        'bio',
+        'likedCharacterIds',
+        'updatedAt'
+      ]) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+      data.avatarUrl is string && data.avatarUrl.size() <= 400000 &&
+      data.bio is string && data.bio.size() <= 200 &&
+      data.likedCharacterIds is list &&
+      data.likedCharacterIds.size() <= 500 &&
+      (data.likedCharacterIds.size() == 0 || data.likedCharacterIds[0] is string) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidGachaPull(data) {
+      return data.keys().hasAll([
+        'ownerUid',
+        'rarity',
+        'title',
+        'subtitle',
+        'flavor',
+        'note',
+        'capsuleTop',
+        'capsuleBottom',
+        'pulledAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid',
+        'rarity',
+        'title',
+        'subtitle',
+        'flavor',
+        'note',
+        'characterId',
+        'imageUrl',
+        'capsuleTop',
+        'capsuleBottom',
+        'pulledAt'
+      ]) &&
+      data.ownerUid is string && data.ownerUid == request.auth.uid &&
+      data.rarity is string && data.rarity in ['SSR', 'SR', 'R'] &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+      data.subtitle is string && data.subtitle.size() <= 80 &&
+      data.flavor is string && data.flavor.size() <= 80 &&
+      data.note is string && data.note.size() <= 400 &&
+      (!('characterId' in data) || (data.characterId is string && data.characterId.size() <= 128)) &&
+      (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500000)) &&
+      data.capsuleTop is string && data.capsuleTop.size() <= 20 &&
+      data.capsuleBottom is string && data.capsuleBottom.size() <= 20 &&
+      data.pulledAt is int && data.pulledAt >= 0;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isAdmin();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if configId == 'main';
+      allow list: if false;
+      allow create, update: if isValidId(configId) && configId == 'main' && isValidSiteConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /site_settings/{configId} {
+      allow get: if configId == 'main';
+      allow list: if false;
+      allow create, update: if isValidId(configId) && configId == 'main' && isValidSiteConfig(incoming());
+      allow delete: if false;
+    }
+
+    match /characters/{characterId} {
+      allow get: if isValidId(characterId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create, update: if isValidId(characterId) && isValidCharacter(incoming());
+      allow delete: if isValidId(characterId);
+    }
+
+    match /feedbacks/{feedbackId} {
+      allow get: if isValidId(feedbackId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming());
+      allow update: if false;
+      allow delete: if isValidId(feedbackId);
+    }
+
+    match /musicTracks/{trackId} {
+      allow get: if isValidId(trackId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create, update: if isValidId(trackId) && isValidMusicTrack(incoming());
+      allow delete: if isValidId(trackId);
+    }
+
+    match /music_playlist/{trackId} {
+      allow get: if isValidId(trackId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create, update: if isValidId(trackId) && isValidMusicTrack(incoming());
+      allow delete: if isValidId(trackId);
+    }
+
+    match /genres/{genreId} {
+      allow get: if isValidId(genreId) && resource.data.isPublic == true;
+      allow list: if resource.data.isPublic == true;
+      allow create, update: if isValidId(genreId) && isValidGenre(incoming());
+      allow delete: if isValidId(genreId);
+    }
+
+    match /userProfiles/{profileId} {
+      allow get: if isSignedIn() && isValidId(profileId) && request.auth.uid == profileId;
+      allow list: if false;
+      allow create, update: if isSignedIn() && isValidId(profileId) && request.auth.uid == profileId && isValidUserProfile(incoming());
+      allow delete: if isSignedIn() && isValidId(profileId) && request.auth.uid == profileId;
+    }
+
+    match /gachaPulls/{pullId} {
+      allow get: if isSignedIn() && isValidId(pullId) && resource.data.ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(pullId) && isValidGachaPull(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(pullId) && resource.data.ownerUid == request.auth.uid;
+    }
+  }
+}

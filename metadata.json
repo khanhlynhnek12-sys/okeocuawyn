@@ -1,0 +1,6 @@
+{
+  "name": "Ổ kẹo của Wyn",
+  "description": "Không gian lưu trữ và chọn lọc thẻ nhân vật của Wyn — xem ảnh, thể loại, backstory, tin nhắn đầu và liên kết nhân vật.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
