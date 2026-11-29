@@ -45,13 +45,17 @@ export function toValidFirestoreId(raw: string): string {
 
 export function subscribeSiteConfig(
   onData: (config: SiteAppearance) => void,
-  onError?: (err: Error) => void
+  onError?: (err: Error) => void,
+  onMissing?: () => void
 ): () => void {
   const path = 'site_settings/main';
   return onSnapshot(
     doc(db, 'site_settings', 'main'),
     (snap) => {
-      if (!snap.exists()) return;
+      if (!snap.exists()) {
+        onMissing?.();
+        return;
+      }
       const d = snap.data();
       onData({
         avatarUrl: typeof d.avatarUrl === 'string' ? d.avatarUrl : '',
@@ -197,6 +201,12 @@ export function subscribeCharacters(
 export async function createCharacterInCloud(char: Character): Promise<void> {
   const id = toValidFirestoreId(char.id);
   const path = `characters/${id}`;
+  const cleanImageUrl = char.imageUrl.trim();
+  if (cleanImageUrl.startsWith('data:') && cleanImageUrl.length > 580_000) {
+    throw new Error(
+      'Ảnh nhân vật vượt quá giới hạn đồng bộ (~580 KB). Hãy chọn mức nén "Nhẹ nhất" hoặc dán link ảnh trực tiếp.'
+    );
+  }
   const validCreatedAt =
     typeof char.createdAt === 'number' &&
     Number.isFinite(char.createdAt) &&
@@ -208,7 +218,7 @@ export async function createCharacterInCloud(char: Character): Promise<void> {
       name: char.name.trim().slice(0, 120) || 'Nhân vật',
       genre: char.genre.trim().slice(0, 80),
       flavor: char.flavor.trim().slice(0, 80),
-      imageUrl: char.imageUrl.trim().slice(0, 580_000),
+      imageUrl: cleanImageUrl.slice(0, 580_000),
       backstory: char.backstory.trim().slice(0, 6000),
       firstMessage: char.firstMessage.trim().slice(0, 4000),
       characterLink: char.characterLink.trim().slice(0, 1000),
@@ -303,6 +313,12 @@ export function subscribeFeedbacks(
 export async function createFeedbackInCloud(fb: LoveFeedback): Promise<void> {
   const id = toValidFirestoreId(fb.id);
   const path = `feedbacks/${id}`;
+  const validCreatedAt =
+    typeof fb.createdAt === 'number' &&
+    Number.isFinite(fb.createdAt) &&
+    fb.createdAt > 0
+      ? Timestamp.fromMillis(Math.round(fb.createdAt))
+      : serverTimestamp();
   try {
     await setDoc(doc(db, 'feedbacks', id), {
       characterId: fb.characterId.trim().slice(0, 128) || 'custom',
@@ -312,7 +328,7 @@ export async function createFeedbackInCloud(fb: LoveFeedback): Promise<void> {
       rating: Math.min(5, Math.max(1, Math.round(fb.rating || 5))),
       message: fb.message.trim().slice(0, 600),
       isPublic: true,
-      createdAt: serverTimestamp(),
+      createdAt: validCreatedAt,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -696,5 +712,42 @@ export async function deleteGachaPullsInCloud(pullIds: string[]): Promise<void> 
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, 'gachaPulls');
   }
+}
+
+export interface FullCloudSyncSummary {
+  charactersCount: number;
+  tracksCount: number;
+  genresCount: number;
+  feedbacksCount: number;
+  warning?: string;
+}
+
+export async function syncAllWebDataToCloud(params: {
+  appearance: SiteAppearance;
+  characters: Character[];
+  tracks: MusicTrack[];
+  genres: string[];
+  feedbacks: LoveFeedback[];
+}): Promise<FullCloudSyncSummary> {
+  const siteRes = await saveSiteConfigInCloud(params.appearance);
+
+  await Promise.all([
+    ...params.characters.map((char) => createCharacterInCloud(char)),
+    ...params.tracks.map((track, idx) =>
+      saveMusicTrackInCloud(track, track.order ?? idx)
+    ),
+    ...params.genres
+      .filter((g) => g.trim() && g.trim().toLowerCase() !== 'chưa phân loại')
+      .map((genre) => saveGenreInCloud(genre)),
+    ...params.feedbacks.map((fb) => createFeedbackInCloud(fb)),
+  ]);
+
+  return {
+    charactersCount: params.characters.length,
+    tracksCount: params.tracks.length,
+    genresCount: params.genres.length,
+    feedbacksCount: params.feedbacks.length,
+    warning: siteRes.warning,
+  };
 }
 

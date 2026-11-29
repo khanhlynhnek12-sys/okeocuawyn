@@ -60,9 +60,16 @@ import {
   subscribeMusicTracks,
   subscribeSiteConfig,
   subscribeUserProfile,
+  syncAllWebDataToCloud,
   toggleCharacterLikeInCloud,
 } from './services/firestoreSync';
-import { Character, SortMode, sanitizeImageSrc } from './types/character';
+import {
+  Character,
+  SortMode,
+  isVideoMediaUrl,
+  sanitizeImageSrc,
+  sanitizeMediaSrc,
+} from './types/character';
 import { LoveFeedback } from './types/feedback';
 import {
   DEFAULT_HOME_GREETING,
@@ -198,26 +205,88 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const logSubError = (scope: string) => (err: Error) => {
+      console.warn(`Firestore listener (${scope}):`, err.message);
+    };
+
+    let isFirstCharSync = true;
     const unsubChars = subscribeCharacters((cloudChars) => {
+      if (isFirstCharSync) {
+        isFirstCharSync = false;
+        if (cloudChars.length === 0) {
+          const localChars = loadStoredCharacters();
+          if (localChars.length > 0) {
+            setCharacters(localChars);
+            for (const c of localChars) {
+              void createCharacterInCloud(c).catch(() => undefined);
+            }
+            return;
+          }
+        }
+      }
       setCharacters(cloudChars);
-    });
+    }, logSubError('characters'));
+
+    let isFirstFeedbackSync = true;
     const unsubFeedbacks = subscribeFeedbacks((cloudFeedbacks) => {
+      if (isFirstFeedbackSync) {
+        isFirstFeedbackSync = false;
+        if (cloudFeedbacks.length === 0) {
+          const localFeedbacks = loadLoveFeedbacks();
+          if (localFeedbacks.length > 0) {
+            setFeedbacks(localFeedbacks);
+            for (const fb of localFeedbacks) {
+              void createFeedbackInCloud(fb).catch(() => undefined);
+            }
+            return;
+          }
+        }
+      }
       setFeedbacks(cloudFeedbacks);
-    });
+    }, logSubError('feedbacks'));
+
+    let isFirstTrackSync = true;
     const unsubTracks = subscribeMusicTracks((cloudTracks) => {
       if (cloudTracks.length > 0) {
+        isFirstTrackSync = false;
         setHasCloudTracks(true);
         setMusicTracks(cloudTracks);
-      } else {
-        setHasCloudTracks(false);
+        return;
       }
-    });
-    const unsubConfig = subscribeSiteConfig((cloudConfig) => {
-      setAppearance((prev) => ({
-        ...cloudConfig,
-        loadingBgUrl: cloudConfig.loadingBgUrl || prev.loadingBgUrl,
-      }));
-    });
+      setHasCloudTracks(false);
+      if (isFirstTrackSync) {
+        isFirstTrackSync = false;
+        const localTracks = loadStoredMusicTracks<MusicTrack>(DEFAULT_MUSIC_TRACKS);
+        for (let i = 0; i < localTracks.length; i++) {
+          void saveMusicTrackInCloud(localTracks[i], localTracks[i].order ?? i).catch(
+            () => undefined
+          );
+        }
+      }
+    }, logSubError('music_playlist'));
+
+    let isFirstConfigMissingSeed = true;
+    const unsubConfig = subscribeSiteConfig(
+      (cloudConfig) => {
+        isFirstConfigMissingSeed = false;
+        const keepLocalIfHeavy = (cloudVal: string, prevVal: string) =>
+          cloudVal || (prevVal.startsWith('data:') ? prevVal : '');
+        setAppearance((prev) => ({
+          ...cloudConfig,
+          avatarUrl: keepLocalIfHeavy(cloudConfig.avatarUrl, prev.avatarUrl),
+          pageBgUrl: keepLocalIfHeavy(cloudConfig.pageBgUrl, prev.pageBgUrl),
+          frameBgUrl: keepLocalIfHeavy(cloudConfig.frameBgUrl, prev.frameBgUrl),
+          loadingBgUrl: keepLocalIfHeavy(cloudConfig.loadingBgUrl, prev.loadingBgUrl),
+        }));
+      },
+      logSubError('site_settings'),
+      () => {
+        if (!isFirstConfigMissingSeed) return;
+        isFirstConfigMissingSeed = false;
+        void saveSiteConfigInCloud(loadAppearance()).catch(() => undefined);
+      }
+    );
+
     let isFirstGenreSync = true;
     const unsubGenres = subscribeGenres((cloudGenres) => {
       if (isFirstGenreSync) {
@@ -227,7 +296,7 @@ export default function App() {
           if (localGenres.length > 0) {
             setSavedGenres(localGenres);
             for (const genre of localGenres) {
-              void saveGenreInCloud(genre);
+              void saveGenreInCloud(genre).catch(() => undefined);
             }
             return;
           }
@@ -235,7 +304,7 @@ export default function App() {
       }
       setSavedGenres(cloudGenres);
       saveSavedGenres(cloudGenres);
-    });
+    }, logSubError('genres'));
 
     return () => {
       unsubChars();
@@ -298,9 +367,15 @@ export default function App() {
       }
     });
 
-    const unsubGacha = subscribeGachaPulls(uid, (pulls) => {
-      setGachaPulls(pulls);
-    });
+    const unsubGacha = subscribeGachaPulls(
+      uid,
+      (pulls) => {
+        setGachaPulls(pulls);
+      },
+      (err) => {
+        console.warn('Firestore listener (gachaPulls):', err.message);
+      }
+    );
 
     return () => {
       unsubProfile();
@@ -625,8 +700,20 @@ export default function App() {
     }
   };
 
-  const safePageBg = sanitizeImageSrc(appearance.pageBgUrl);
+  const safePageBg = sanitizeMediaSrc(appearance.pageBgUrl);
+  const isVideoPageBg = Boolean(safePageBg && isVideoMediaUrl(safePageBg));
   const safeHeaderAvatar = sanitizeImageSrc(appearance.avatarUrl);
+  const [pageBgError, setPageBgError] = useState(false);
+  const [headerAvatarError, setHeaderAvatarError] = useState(false);
+
+  useEffect(() => {
+    setPageBgError(false);
+  }, [safePageBg]);
+
+  useEffect(() => {
+    setHeaderAvatarError(false);
+  }, [safeHeaderAvatar]);
+
   const displayGreeting =
     appearance.homeGreeting.trim() || DEFAULT_HOME_GREETING;
 
@@ -693,6 +780,33 @@ export default function App() {
     }
   };
 
+  const handleSyncAllToCloud = async (): Promise<{
+    ok: boolean;
+    message: string;
+    warning?: string;
+  }> => {
+    try {
+      const summary = await syncAllWebDataToCloud({
+        appearance,
+        characters,
+        tracks: musicTracks,
+        genres: savedGenres,
+        feedbacks,
+      });
+      return {
+        ok: true,
+        message: `Đã đồng bộ lên Firebase: Giao diện web, ${summary.charactersCount} nhân vật, ${summary.tracksCount} bài hát, ${summary.genresCount} thể loại và ${summary.feedbacksCount} lời nhắn.`,
+        warning: summary.warning,
+      };
+    } catch {
+      return {
+        ok: false,
+        message:
+          'Chưa thể đồng bộ toàn bộ lên Firebase lúc này. Hãy kiểm tra kết nối mạng hoặc quyền Firestore.',
+      };
+    }
+  };
+
   const handleGuestProfileChange = (next: GuestProfile | null) => {
     setGuestProfile(next);
     if (next) {
@@ -729,17 +843,32 @@ export default function App() {
       id="top"
       className="site-shell relative flex min-h-screen flex-col overflow-x-clip text-[#241B1E] transition-colors duration-200 dark:text-[#F5ECF0]"
     >
-      {safePageBg ? (
+      {safePageBg && !pageBgError ? (
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-          <img
-            src={safePageBg}
-            alt=""
-            referrerPolicy="no-referrer"
-            style={{ opacity: appearance.pageBgOpacity }}
-            className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
-              displaySettings.effectsEnabled ? 'animate-bg-flower-sway' : ''
-            }`}
-          />
+          {isVideoPageBg ? (
+            <video
+              src={safePageBg}
+              autoPlay
+              loop
+              muted
+              playsInline
+              disablePictureInPicture
+              onError={() => setPageBgError(true)}
+              style={{ opacity: appearance.pageBgOpacity }}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <img
+              src={safePageBg}
+              alt=""
+              referrerPolicy="no-referrer"
+              onError={() => setPageBgError(true)}
+              style={{ opacity: appearance.pageBgOpacity }}
+              className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
+                displaySettings.effectsEnabled ? 'animate-bg-flower-sway' : ''
+              }`}
+            />
+          )}
           <div className="absolute inset-0 bg-[#FDF6F7]/45 dark:bg-[#130F15]/65" />
         </div>
       ) : (
@@ -767,19 +896,20 @@ export default function App() {
       <header className="site-header sticky top-0 z-30 border-b backdrop-blur-md shadow-[0_6px_22px_-12px_rgba(168,13,71,0.18)] dark:shadow-[0_8px_26px_-12px_rgba(0,0,0,0.65)]">
         <HeaderDecor effectsEnabled={displaySettings.effectsEnabled} />
 
-        <div className="relative z-10 mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 xl:gap-4">
           <button
             type="button"
             onClick={() => navigateTo('home')}
-            className="group flex items-center gap-3 text-left whitespace-nowrap shrink-0"
+            className="group flex items-center gap-2.5 text-left whitespace-nowrap shrink-0"
           >
             <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#FBC8DC] via-[#D8E7FF] to-[#E2D4FF] p-[2px] shadow-[0_0_12px_rgba(173,197,242,0.55)] transition-transform duration-200 group-hover:scale-105 dark:from-[#FF7EB3] dark:via-[#7FB5FF] dark:to-[#B78BFF] dark:shadow-[0_0_14px_rgba(147,183,255,0.35)]">
               <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-[#A80D47] text-white dark:bg-[#E11D48]">
-                {safeHeaderAvatar ? (
+                {safeHeaderAvatar && !headerAvatarError ? (
                   <img
                     src={safeHeaderAvatar}
                     alt="Avatar Ổ kẹo của Wyn"
                     referrerPolicy="no-referrer"
+                    onError={() => setHeaderAvatarError(true)}
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -800,7 +930,7 @@ export default function App() {
                 ✦
               </span>
               <span
-                className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7C68D8] bg-clip-text font-[family-name:var(--font-script)] text-lg leading-none tracking-wide text-transparent drop-shadow-[0_2px_6px_rgba(222,62,124,0.22)] sm:text-xl dark:from-[#FFC4DF] dark:via-[#FFF0F6] dark:to-[#BBD8FF] dark:drop-shadow-[0_2px_8px_rgba(255,165,205,0.32)] ${
+                className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7C68D8] bg-clip-text font-[family-name:var(--font-script)] text-lg leading-none tracking-wide text-transparent drop-shadow-[0_2px_6px_rgba(222,62,124,0.22)] xl:text-xl dark:from-[#FFC4DF] dark:via-[#FFF0F6] dark:to-[#BBD8FF] dark:drop-shadow-[0_2px_8px_rgba(255,165,205,0.32)] ${
                   displaySettings.effectsEnabled ? 'animate-text-shimmer' : ''
                 }`}
               >
@@ -815,12 +945,12 @@ export default function App() {
 
           <nav
             aria-label="Điều hướng chính"
-            className="hidden lg:flex items-center gap-1.5 font-[family-name:var(--font-pixel)] text-[16px] font-semibold tracking-[0.03em] text-[#5E4A50] dark:text-[#C8B5C2]"
+            className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto font-[family-name:var(--font-pixel)] text-[14px] font-semibold tracking-[0.02em] text-[#5E4A50] xl:text-[15px] dark:text-[#C8B5C2]"
           >
             {NAV_ITEMS.map((item, idx) => {
               const isActive = activeTab === item.id;
               return (
-                <div key={item.id} className="flex items-center gap-1.5">
+                <div key={item.id} className="flex items-center gap-1 shrink-0">
                   {idx > 0 && (
                     <span
                       aria-hidden="true"
@@ -830,7 +960,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`relative rounded-md px-3 py-1 transition-all whitespace-nowrap shrink-0 ${
+                    className={`relative rounded-md px-2 py-1 transition-all whitespace-nowrap shrink-0 xl:px-2.5 ${
                       isActive
                         ? 'bg-white/90 text-[#A80D47] shadow-[2px_2px_0_0_rgba(168,13,71,0.22)] ring-1 ring-[#E4B8C9] dark:bg-[#2A1E33]/95 dark:text-[#FFD1E3] dark:shadow-[2px_2px_0_0_rgba(251,113,133,0.28)] dark:ring-[#6B4A73]'
                         : 'hover:bg-white/60 hover:text-[#241B1E] dark:hover:bg-[#241A2C]/70 dark:hover:text-white'
@@ -1850,6 +1980,7 @@ export default function App() {
         onResetDefaultTracks={handleResetDefaultTracks}
         onSaveGenres={handleSaveGenres}
         onDeleteSavedGenre={handleDeleteSavedGenre}
+        onSyncAllToCloud={handleSyncAllToCloud}
       />
 
       {isInitialLoading && (

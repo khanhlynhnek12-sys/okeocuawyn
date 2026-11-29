@@ -208,7 +208,7 @@ export function MusicPlayerBar({
         const audioEl = audioRef.current;
         if (audioEl) {
           const targetUrl = target.audioUrl || target.sourceUrl;
-          if (audioEl.src !== targetUrl) {
+          if (audioEl.getAttribute('src') !== targetUrl) {
             audioEl.src = targetUrl;
           }
           audioEl.currentTime = 0;
@@ -245,7 +245,17 @@ export function MusicPlayerBar({
 
   useEffect(() => {
     let mounted = true;
-    if (!firstYoutubeVideoId) return;
+    const hostEl = playerHostRef.current;
+    if (!firstYoutubeVideoId) {
+      playerReadyRef.current = false;
+      setIsReady(false);
+      hostEl?.replaceChildren();
+      const active = tracksRef.current[currentIndexRef.current];
+      if (!active || !isDirectAudioTrack(active)) {
+        setIsPlaying(false);
+      }
+      return;
+    }
 
     void loadYouTubeIframeApi().then((YT) => {
       if (!mounted || !YT?.Player || !playerHostRef.current) return;
@@ -322,12 +332,19 @@ export function MusicPlayerBar({
                 setDuration(0);
                 if (nextTrack) {
                   if (isDirectAudioTrack(nextTrack)) {
+                    event.target.pauseVideo();
                     const audioEl = audioRef.current;
                     if (audioEl) {
-                      audioEl.src = nextTrack.audioUrl || nextTrack.sourceUrl;
+                      const nextSrc = nextTrack.audioUrl || nextTrack.sourceUrl;
+                      if (audioEl.getAttribute('src') !== nextSrc) {
+                        audioEl.src = nextSrc;
+                      }
+                      audioEl.currentTime = 0;
                       audioEl.volume = volumeRef.current / 100;
                       audioEl.muted = isMutedRef.current;
-                      void audioEl.play().catch(() => undefined);
+                      void audioEl.play().catch(() => {
+                        pendingAutoPlayRef.current = true;
+                      });
                     }
                   } else if (nextTrack.videoId) {
                     event.target.loadVideoById(nextTrack.videoId);
@@ -358,8 +375,10 @@ export function MusicPlayerBar({
           // Ignore cleanup errors
         }
         playerRef.current = null;
-        playerReadyRef.current = false;
       }
+      playerReadyRef.current = false;
+      setIsReady(false);
+      hostEl?.replaceChildren();
     };
   }, [firstYoutubeVideoId]);
 
@@ -369,7 +388,7 @@ export function MusicPlayerBar({
 
     if (isDirectAudioTrack(currentTrack)) {
       const targetSrc = currentTrack.audioUrl || currentTrack.sourceUrl;
-      if (audioEl.src !== targetSrc) {
+      if (audioEl.getAttribute('src') !== targetSrc) {
         audioEl.src = targetSrc;
         audioEl.load();
       }
@@ -380,10 +399,22 @@ export function MusicPlayerBar({
       }
       if (!userPausedRef.current && pendingAutoPlayRef.current) {
         pendingAutoPlayRef.current = false;
-        void audioEl.play().catch(() => undefined);
+        void audioEl.play().catch(() => {
+          pendingAutoPlayRef.current = true;
+        });
       }
     } else {
       audioEl.pause();
+      if (
+        !userPausedRef.current &&
+        pendingAutoPlayRef.current &&
+        playerRef.current &&
+        playerReadyRef.current &&
+        currentTrack.videoId
+      ) {
+        pendingAutoPlayRef.current = false;
+        playerRef.current.loadVideoById(currentTrack.videoId);
+      }
     }
   }, [currentTrack]);
 
@@ -433,7 +464,7 @@ export function MusicPlayerBar({
       } else {
         userPausedRef.current = false;
         const targetSrc = currentTrack.audioUrl || currentTrack.sourceUrl;
-        if (audioEl.src !== targetSrc) {
+        if (audioEl.getAttribute('src') !== targetSrc) {
           audioEl.src = targetSrc;
         }
         audioEl.muted = isMuted;

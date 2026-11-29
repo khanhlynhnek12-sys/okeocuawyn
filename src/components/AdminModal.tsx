@@ -20,6 +20,7 @@ import {
   Pin,
   Pencil,
   Plus,
+  RefreshCw,
   RotateCcw,
   Sparkles,
   Tag,
@@ -74,6 +75,11 @@ interface AdminModalProps {
   onResetDefaultTracks: () => Promise<void>;
   onSaveGenres: (genres: string[]) => Promise<void>;
   onDeleteSavedGenre: (genre: string) => Promise<void>;
+  onSyncAllToCloud: () => Promise<{
+    ok: boolean;
+    message: string;
+    warning?: string;
+  }>;
 }
 
 interface ImageDropCardProps {
@@ -85,8 +91,8 @@ interface ImageDropCardProps {
   allowVideo?: boolean;
   opacityValue?: number;
   onOpacityChange?: (val: number) => void;
-  onApplyUrl: (url: string) => void;
-  onReset: () => void;
+  onApplyUrl: (url: string) => Promise<{ ok: boolean; note?: string } | void> | void;
+  onReset: () => Promise<{ ok: boolean; note?: string } | void> | void;
 }
 
 const FLAVOR_SUGGESTIONS = [
@@ -136,18 +142,33 @@ function ImageDropCard({
         const result = await compressVideoFile(file, preset, (pct) =>
           setProgressPct(pct)
         );
-        onApplyUrl(result.url);
-        setNote({
-          type: 'ok',
-          text:
-            result.url.length > 480_000
-              ? `${result.note} (Video lớn lưu trên thiết bị này; muốn mọi người cùng thấy hãy dán link .mp4/.webm trực tiếp).`
-              : result.note,
-        });
+        const saveRes = await onApplyUrl(result.url);
+        if (saveRes && !saveRes.ok) {
+          setNote({
+            type: 'err',
+            text: saveRes.note || 'Chưa thể đồng bộ lên Firebase.',
+          });
+        } else {
+          setNote({
+            type: 'ok',
+            text:
+              saveRes?.note ||
+              (result.url.length > 480_000
+                ? `${result.note} (Video lớn lưu trên thiết bị này; muốn mọi người cùng thấy hãy dán link .mp4/.webm trực tiếp).`
+                : result.note),
+          });
+        }
       } else {
-        const result = await compressImageFile(file, preset, targetType);
-        onApplyUrl(result.url);
-        setNote({ type: 'ok', text: result.note });
+        const result = await compressImageFile(file, preset, targetType, 205_000);
+        const saveRes = await onApplyUrl(result.url);
+        if (saveRes && !saveRes.ok) {
+          setNote({
+            type: 'err',
+            text: saveRes.note || 'Chưa thể đồng bộ lên Firebase.',
+          });
+        } else {
+          setNote({ type: 'ok', text: saveRes?.note || result.note });
+        }
       }
     } catch (err) {
       setNote({
@@ -198,29 +219,57 @@ function ImageDropCard({
             'Đường dẫn video không hợp lệ (cần bắt đầu bằng https:// hoặc http://).'
           );
         }
-        onApplyUrl(safeVideo);
+        const saveRes = await onApplyUrl(safeVideo);
         setLinkInput('');
-        setNote({
-          type: 'ok',
-          text: 'Đã áp dụng link video trực tiếp (đồng bộ cho mọi khách ghé thăm).',
-        });
+        if (saveRes && !saveRes.ok) {
+          setNote({
+            type: 'err',
+            text: saveRes.note || 'Chưa thể đồng bộ lên Firebase.',
+          });
+        } else {
+          setNote({
+            type: 'ok',
+            text:
+              saveRes?.note ||
+              'Đã áp dụng link video trực tiếp (đồng bộ cho mọi khách ghé thăm).',
+          });
+        }
         return;
       }
 
       try {
         const result = await compressImageFromUrl(trimmed, preset, targetType);
-        onApplyUrl(result.url);
+        const saveRes = await onApplyUrl(result.url);
         setLinkInput('');
-        setNote({ type: 'ok', text: result.note });
+        if (saveRes && !saveRes.ok) {
+          setNote({
+            type: 'err',
+            text: saveRes.note || 'Chưa thể đồng bộ lên Firebase.',
+          });
+        } else {
+          setNote({ type: 'ok', text: saveRes?.note || result.note });
+        }
       } catch {
         const safeDirectUrl = sanitizeImageSrc(trimmed);
-        if (safeDirectUrl && /^https?:\/\//i.test(safeDirectUrl)) {
-          onApplyUrl(safeDirectUrl);
+        if (
+          safeDirectUrl &&
+          (/^https?:\/\//i.test(safeDirectUrl) || safeDirectUrl.startsWith('/'))
+        ) {
+          const saveRes = await onApplyUrl(safeDirectUrl);
           setLinkInput('');
-          setNote({
-            type: 'ok',
-            text: 'Đã áp dụng link ảnh trực tiếp và đồng bộ lên Firebase.',
-          });
+          if (saveRes && !saveRes.ok) {
+            setNote({
+              type: 'err',
+              text: saveRes.note || 'Chưa thể đồng bộ lên Firebase.',
+            });
+          } else {
+            setNote({
+              type: 'ok',
+              text:
+                saveRes?.note ||
+                'Đã áp dụng link ảnh trực tiếp và đồng bộ lên Firebase.',
+            });
+          }
         } else {
           throw new Error('Không thể áp dụng đường dẫn ảnh này.');
         }
@@ -256,11 +305,29 @@ function ImageDropCard({
         {currentUrl && (
           <button
             type="button"
+            disabled={busy}
             onClick={() => {
-              onReset();
-              setNote({ type: 'ok', text: 'Đã khôi phục về mặc định.' });
+              void (async () => {
+                setBusy(true);
+                try {
+                  const res = await onReset();
+                  if (res && !res.ok) {
+                    setNote({
+                      type: 'err',
+                      text: res.note || 'Chưa thể đồng bộ khôi phục mặc định.',
+                    });
+                  } else {
+                    setNote({
+                      type: 'ok',
+                      text: res?.note || 'Đã khôi phục về mặc định.',
+                    });
+                  }
+                } finally {
+                  setBusy(false);
+                }
+              })();
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#E7C6CE] bg-[#FDF6F7] px-2.5 py-1 text-[11px] font-semibold text-[#A80D47] hover:bg-[#FCEEF2] whitespace-nowrap shrink-0 dark:border-[#49364E] dark:bg-[#2E2233] dark:text-[#FF8EB8] dark:hover:bg-[#3A2A40]"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#E7C6CE] bg-[#FDF6F7] px-2.5 py-1 text-[11px] font-semibold text-[#A80D47] hover:bg-[#FCEEF2] disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-[#49364E] dark:bg-[#2E2233] dark:text-[#FF8EB8] dark:hover:bg-[#3A2A40]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             <span>Mặc định</span>
@@ -395,7 +462,7 @@ function ImageDropCard({
             aria-hidden="true"
           />
           <input
-            type="url"
+            type="text"
             value={linkInput}
             onChange={(e) => setLinkInput(e.target.value)}
             placeholder={
@@ -470,11 +537,17 @@ export function AdminModal({
   onResetDefaultTracks,
   onSaveGenres,
   onDeleteSavedGenre,
+  onSyncAllToCloud,
 }: AdminModalProps) {
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [isCheckingPin, setIsCheckingPin] = useState(false);
   const [editingCharacterId, setEditingCharacterId] = useState<string | null>(null);
+  const [syncAllBusy, setSyncAllBusy] = useState(false);
+  const [syncAllNote, setSyncAllNote] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   const [adminTab, setAdminTab] = useState<
     'appearance' | 'characters' | 'homeAndMusic'
@@ -571,7 +644,10 @@ export function AdminModal({
   const [featuredIdInput, setFeaturedIdInput] = useState(
     appearance.featuredCharacterId
   );
-  const [homeSaveNote, setHomeSaveNote] = useState<string | null>(null);
+  const [homeSaveNote, setHomeSaveNote] = useState<{
+    ok: boolean;
+    text: string;
+  } | null>(null);
 
   // Quick link appearance inputs
   const toEditableHttpUrl = (val: string) =>
@@ -656,7 +732,15 @@ export function AdminModal({
     setCharBusy(true);
     setCharNote(null);
     try {
-      const res = await compressImageFile(file, preset, 'avatar');
+      let res = await compressImageFile(file, preset, 'avatar');
+      if (res.url.length > 580_000) {
+        res = await compressImageFile(file, 'light', 'avatar');
+      }
+      if (res.url.length > 580_000) {
+        throw new Error(
+          'Ảnh sau khi nén vẫn vượt quá giới hạn đồng bộ (~580 KB). Hãy chọn ảnh nhẹ hơn hoặc dán link ảnh.'
+        );
+      }
       setCharImage(res.url);
       setCharNote({ ok: true, text: res.note });
     } catch (err) {
@@ -675,6 +759,15 @@ export function AdminModal({
       setCharNote({ ok: false, text: 'Vui lòng nhập tên nhân vật.' });
       return;
     }
+    const rawImg = charImage.trim();
+    const checkedImg = rawImg ? sanitizeImageSrc(rawImg) : '';
+    if (rawImg && !checkedImg) {
+      setCharNote({
+        ok: false,
+        text: 'Link ảnh nhân vật không hợp lệ (cần bắt đầu bằng https:// hoặc tải ảnh từ máy).',
+      });
+      return;
+    }
     setCharBusy(true);
     setCharNote(null);
     const now = Date.now();
@@ -687,7 +780,7 @@ export function AdminModal({
       name: charName.trim(),
       genre: charGenre.trim() || 'Chưa phân loại',
       flavor: charFlavor.trim(),
-      imageUrl: charImage.trim(),
+      imageUrl: checkedImg || '',
       backstory: charBackstory.trim(),
       firstMessage: charFirstMessage.trim(),
       characterLink: charLink.trim(),
@@ -723,9 +816,10 @@ export function AdminModal({
       homeGreeting: greetingInput.trim() || DEFAULT_HOME_GREETING,
       featuredCharacterId: featuredIdInput,
     });
-    setHomeSaveNote(
-      res.note || 'Đã cập nhật trang chủ và đồng bộ trực tuyến!'
-    );
+    setHomeSaveNote({
+      ok: res.ok,
+      text: res.note || 'Đã cập nhật trang chủ và đồng bộ trực tuyến!',
+    });
   };
 
   const parsedPreviewSource = parseMusicSource(trackUrl);
@@ -766,13 +860,13 @@ export function AdminModal({
         pageBgUrl: resolveField(
           quickPageBgUrl,
           appearance.pageBgUrl,
-          false,
+          true,
           'Link nền Web'
         ),
         frameBgUrl: resolveField(
           quickFrameBgUrl,
           appearance.frameBgUrl,
-          false,
+          true,
           'Link nền Khung'
         ),
         loadingBgUrl: resolveField(
@@ -972,6 +1066,55 @@ export function AdminModal({
 
 
 
+          <div className="border-b border-[#F2DFE3] bg-[#FFF8FA] px-5 py-2.5 dark:border-[#37293B] dark:bg-[#1B141F]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0 text-[11px] text-[#5E4A50] dark:text-[#C8B2BF]">
+                <span className="font-bold text-[#A80D47] dark:text-[#FF8EB8]">
+                  Đồng bộ Firebase (okecuawyn):
+                </span>{' '}
+                Đẩy toàn bộ nhân vật, nhạc, lời nhắn và hình nền hiện có lên cloud để Vercel và mọi máy cùng cập nhật.
+              </div>
+              <button
+                type="button"
+                disabled={syncAllBusy}
+                onClick={() => {
+                  void (async () => {
+                    setSyncAllBusy(true);
+                    setSyncAllNote(null);
+                    const res = await onSyncAllToCloud();
+                    setSyncAllBusy(false);
+                    setSyncAllNote({
+                      ok: res.ok,
+                      text: res.warning ? `${res.message} (${res.warning})` : res.message,
+                    });
+                  })();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#A80D47] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#8E0A3B] disabled:opacity-60 whitespace-nowrap shrink-0 dark:bg-[#C72462] dark:hover:bg-[#E03576]"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${syncAllBusy ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                <span>
+                  {syncAllBusy
+                    ? 'Đang đồng bộ...'
+                    : 'Đồng bộ toàn bộ lên Firebase'}
+                </span>
+              </button>
+            </div>
+            {syncAllNote && (
+              <p
+                className={`mt-1.5 text-[11px] font-medium ${
+                  syncAllNote.ok
+                    ? 'text-[#186A42] dark:text-[#5EE09F]'
+                    : 'text-[#B42318] dark:text-[#FF8980]'
+                }`}
+              >
+                {syncAllNote.text}
+              </p>
+            )}
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F2DFE3] bg-[#FAF0F2]/70 px-5 py-2.5 dark:border-[#37293B] dark:bg-[#1E1722]">
             <div className="flex flex-wrap items-center gap-1.5">
               <button
@@ -1058,7 +1201,7 @@ export function AdminModal({
                       </label>
                       <input
                         id="wyn-quick-avatar-url"
-                        type="url"
+                        type="text"
                         value={quickAvatarUrl}
                         onChange={(e) => setQuickAvatarUrl(e.target.value)}
                         placeholder={
@@ -1075,17 +1218,17 @@ export function AdminModal({
                         htmlFor="wyn-quick-pagebg-url"
                         className="block text-[11px] font-semibold text-[#5E4A50] dark:text-[#C8B2BF]"
                       >
-                        Link hình nền Web (Background URL)
+                        Link hình / video nền Web (Background URL)
                       </label>
                       <input
                         id="wyn-quick-pagebg-url"
-                        type="url"
+                        type="text"
                         value={quickPageBgUrl}
                         onChange={(e) => setQuickPageBgUrl(e.target.value)}
                         placeholder={
                           appearance.pageBgUrl.startsWith('data:')
-                            ? 'Đang dùng ảnh tải lên — dán link mới để đổi'
-                            : 'https://.../background.jpg'
+                            ? 'Đang dùng tệp tải lên — dán link mới để đổi'
+                            : 'https://.../background.jpg hoặc .mp4'
                         }
                         className="mt-1 w-full rounded-lg border border-[#E7C6CE] bg-white px-3 py-2 text-xs text-[#241B1E] placeholder:text-[#A89299] focus:border-[#A80D47] focus:outline-none dark:border-[#49364E] dark:bg-[#19131D] dark:text-[#F5ECF0]"
                       />
@@ -1096,17 +1239,17 @@ export function AdminModal({
                         htmlFor="wyn-quick-framebg-url"
                         className="block text-[11px] font-semibold text-[#5E4A50] dark:text-[#C8B2BF]"
                       >
-                        Link nền Khung trang chủ
+                        Link nền Khung trang chủ (ảnh / video)
                       </label>
                       <input
                         id="wyn-quick-framebg-url"
-                        type="url"
+                        type="text"
                         value={quickFrameBgUrl}
                         onChange={(e) => setQuickFrameBgUrl(e.target.value)}
                         placeholder={
                           appearance.frameBgUrl.startsWith('data:')
-                            ? 'Đang dùng ảnh tải lên — dán link mới để đổi'
-                            : 'https://.../frame-bg.jpg'
+                            ? 'Đang dùng tệp tải lên — dán link mới để đổi'
+                            : 'https://.../frame-bg.jpg hoặc .mp4'
                         }
                         className="mt-1 w-full rounded-lg border border-[#E7C6CE] bg-white px-3 py-2 text-xs text-[#241B1E] placeholder:text-[#A89299] focus:border-[#A80D47] focus:outline-none dark:border-[#49364E] dark:bg-[#19131D] dark:text-[#F5ECF0]"
                       />
@@ -1121,7 +1264,7 @@ export function AdminModal({
                       </label>
                       <input
                         id="wyn-quick-loadingbg-url"
-                        type="url"
+                        type="text"
                         value={quickLoadingBgUrl}
                         onChange={(e) => setQuickLoadingBgUrl(e.target.value)}
                         placeholder={
@@ -1165,28 +1308,29 @@ export function AdminModal({
                   targetType="avatar"
                   preset={preset}
                   onApplyUrl={(url) =>
-                    void onChangeAppearance({ ...appearance, avatarUrl: url })
+                    onChangeAppearance({ ...appearance, avatarUrl: url })
                   }
                   onReset={() =>
-                    void onChangeAppearance({ ...appearance, avatarUrl: '' })
+                    onChangeAppearance({ ...appearance, avatarUrl: '' })
                   }
                 />
 
                 <ImageDropCard
                   title="Nền Khung (Khung giới thiệu trang chủ)"
-                  subtitle="Thay ảnh nền bên trong khung trang trí màu xanh pastel."
+                  subtitle="Thay ảnh hoặc video nền bên trong khung trang trí màu xanh pastel."
                   currentUrl={appearance.frameBgUrl}
                   targetType="background"
                   preset={preset}
+                  allowVideo
                   opacityValue={appearance.frameBgOpacity}
                   onOpacityChange={(val) =>
                     void onChangeAppearance({ ...appearance, frameBgOpacity: val })
                   }
                   onApplyUrl={(url) =>
-                    void onChangeAppearance({ ...appearance, frameBgUrl: url })
+                    onChangeAppearance({ ...appearance, frameBgUrl: url })
                   }
                   onReset={() =>
-                    void onChangeAppearance({
+                    onChangeAppearance({
                       ...appearance,
                       frameBgUrl: '',
                       frameBgOpacity: DEFAULT_APPEARANCE.frameBgOpacity,
@@ -1196,19 +1340,20 @@ export function AdminModal({
 
                 <ImageDropCard
                   title="Nền Web (Nền toàn trang)"
-                  subtitle="Thay ảnh nền phủ toàn bộ trang web Ổ kẹo của Wyn."
+                  subtitle="Thay ảnh hoặc video nền phủ toàn bộ trang web Ổ kẹo của Wyn."
                   currentUrl={appearance.pageBgUrl}
                   targetType="background"
                   preset={preset}
+                  allowVideo
                   opacityValue={appearance.pageBgOpacity}
                   onOpacityChange={(val) =>
                     void onChangeAppearance({ ...appearance, pageBgOpacity: val })
                   }
                   onApplyUrl={(url) =>
-                    void onChangeAppearance({ ...appearance, pageBgUrl: url })
+                    onChangeAppearance({ ...appearance, pageBgUrl: url })
                   }
                   onReset={() =>
-                    void onChangeAppearance({
+                    onChangeAppearance({
                       ...appearance,
                       pageBgUrl: '',
                       pageBgOpacity: DEFAULT_APPEARANCE.pageBgOpacity,
@@ -1228,10 +1373,10 @@ export function AdminModal({
                     void onChangeAppearance({ ...appearance, loadingBgOpacity: val })
                   }
                   onApplyUrl={(url) =>
-                    void onChangeAppearance({ ...appearance, loadingBgUrl: url })
+                    onChangeAppearance({ ...appearance, loadingBgUrl: url })
                   }
                   onReset={() =>
-                    void onChangeAppearance({
+                    onChangeAppearance({
                       ...appearance,
                       loadingBgUrl: '',
                       loadingBgOpacity: DEFAULT_APPEARANCE.loadingBgOpacity,
@@ -1297,7 +1442,7 @@ export function AdminModal({
                         </label>
                       </div>
                       <input
-                        type="url"
+                        type="text"
                         value={charImage}
                         onChange={(e) => setCharImage(e.target.value)}
                         placeholder="Hoặc dán link ảnh..."
@@ -1665,8 +1810,14 @@ export function AdminModal({
                   </div>
 
                   {homeSaveNote && (
-                    <p className="text-xs font-medium text-[#186A42] dark:text-[#5EE09F]">
-                      {homeSaveNote}
+                    <p
+                      className={`text-xs font-medium ${
+                        homeSaveNote.ok
+                          ? 'text-[#186A42] dark:text-[#5EE09F]'
+                          : 'text-[#B42318] dark:text-[#FF8980]'
+                      }`}
+                    >
+                      {homeSaveNote.text}
                     </p>
                   )}
 
@@ -1864,9 +2015,15 @@ export function AdminModal({
                             </button>
                             <button
                               type="button"
+                              disabled={tracks.length <= 1}
+                              title={
+                                tracks.length <= 1
+                                  ? 'Cần giữ ít nhất 1 bài hát trong danh sách'
+                                  : `Xóa bài ${track.title}`
+                              }
                               onClick={() => void onDeleteTrack(track.id)}
                               aria-label={`Xóa bài ${track.title}`}
-                              className="rounded-lg p-1.5 text-[#9E888F] hover:bg-[#FBEAE8] hover:text-[#B42318] dark:text-[#A58F9E] dark:hover:bg-[#3A222B] dark:hover:text-[#FF8980]"
+                              className="rounded-lg p-1.5 text-[#9E888F] hover:bg-[#FBEAE8] hover:text-[#B42318] disabled:cursor-not-allowed disabled:opacity-35 dark:text-[#A58F9E] dark:hover:bg-[#3A222B] dark:hover:text-[#FF8980]"
                             >
                               <Trash2 className="h-4 w-4" aria-hidden="true" />
                             </button>

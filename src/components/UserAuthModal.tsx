@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  getGoogleAuthErrorMessage,
   signInUserAsGuest,
   signInUserWithGoogle,
   signOutCurrentUser,
@@ -100,15 +101,7 @@ export function UserAuthModal({
       onGuestChange(null);
       onClose();
     } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      if (code === 'auth/popup-closed-by-user') {
-        setErrorMsg('Bạn đã đóng cửa sổ đăng nhập Google.');
-      } else {
-        setErrorMsg('Không thể đăng nhập bằng Google lúc này. Hãy thử lại nhé.');
-      }
+      setErrorMsg(getGoogleAuthErrorMessage(err));
     } finally {
       setBusyMode(null);
     }
@@ -124,6 +117,8 @@ export function UserAuthModal({
       onGuestChange({
         active: true,
         displayName: res.displayName,
+        avatarUrl: guestProfile?.avatarUrl || '',
+        bio: guestProfile?.bio || '',
         mode: res.mode === 'firebase-anonymous' ? 'firebase' : 'local',
         updatedAt: Date.now(),
       });
@@ -152,6 +147,8 @@ export function UserAuthModal({
       onGuestChange({
         active: true,
         displayName: clean,
+        avatarUrl: guestProfile?.avatarUrl || '',
+        bio: guestProfile?.bio || '',
         mode: isFirebaseGuest ? 'firebase' : 'local',
         updatedAt: Date.now(),
       });
@@ -269,9 +266,18 @@ export function UserAuthModal({
         {!isGoogleUser && isGuestSession && (
           <div className="mt-5 space-y-4">
             <div className="flex items-center gap-3 rounded-2xl border border-[#EED9DE] bg-[#FDF9FA] p-4 dark:border-[#3E2E42] dark:bg-[#241B29]">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FCEEF2] text-[#A80D47] dark:bg-[#362238] dark:text-[#FDA4AF]">
-                <UserRound className="h-5 w-5" aria-hidden="true" />
-              </div>
+              {guestProfile?.avatarUrl ? (
+                <img
+                  src={guestProfile.avatarUrl}
+                  alt={currentGuestName}
+                  referrerPolicy="no-referrer"
+                  className="h-11 w-11 shrink-0 rounded-full border border-[#E7C6CE] object-cover dark:border-[#523D58]"
+                />
+              ) : (
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#FCEEF2] text-[#A80D47] dark:bg-[#362238] dark:text-[#FDA4AF]">
+                  <UserRound className="h-5 w-5" aria-hidden="true" />
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-[#241B1E] dark:text-[#F5ECF0]">
                   {currentGuestName}

@@ -33,6 +33,16 @@ export function InitialCandyLoader({
   const [resolvedVideoSrc, setResolvedVideoSrc] = useState<string>('');
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0);
   const [leavingSlot, setLeavingSlot] = useState<0 | 1 | null>(null);
+  const [bgMediaError, setBgMediaError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setBgMediaError(false);
+  }, [safeLoadingBg]);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [safeAvatar]);
 
   const videoARef = useRef<HTMLVideoElement | null>(null);
   const videoBRef = useRef<HTMLVideoElement | null>(null);
@@ -274,7 +284,7 @@ export function InitialCandyLoader({
       }`}
     >
       {/* Optional Admin Custom Loading Background Image or Seamless Dual-Buffered Video */}
-      {safeLoadingBg && (
+      {safeLoadingBg && !bgMediaError && (
         <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
           {isVideoBg ? (
             resolvedVideoSrc ? (
@@ -286,6 +296,7 @@ export function InitialCandyLoader({
                   playsInline
                   preload="auto"
                   disablePictureInPicture
+                  onError={() => setBgMediaError(true)}
                   style={{
                     opacity:
                       activeSlot === 0 || leavingSlot === 0 ? loadingBgOpacity : 0,
@@ -302,6 +313,7 @@ export function InitialCandyLoader({
                   playsInline
                   preload="auto"
                   disablePictureInPicture
+                  onError={() => setBgMediaError(true)}
                   style={{
                     opacity:
                       activeSlot === 1 || leavingSlot === 1 ? loadingBgOpacity : 0,
@@ -318,6 +330,7 @@ export function InitialCandyLoader({
               src={safeLoadingBg}
               alt=""
               referrerPolicy="no-referrer"
+              onError={() => setBgMediaError(true)}
               style={{ opacity: loadingBgOpacity }}
               className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
                 effectsEnabled ? 'animate-loading-bg-sway' : ''
@@ -753,11 +766,12 @@ export function InitialCandyLoader({
             />
             <div className="relative flex h-24 w-24 items-center justify-center rounded-full border-[2.5px] border-[#18181B] bg-gradient-to-br from-[#FFE4F0] via-[#FFFFFF] to-[#DBEAFE] p-1.5 shadow-[0_10px_24px_rgba(30,64,175,0.22),3px_4px_0_#18181B] sm:h-28 sm:w-28">
               <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[1.5px] border-[#18181B]/80 bg-gradient-to-b from-[#FFF5F8] to-[#EEF5FF]">
-                {safeAvatar ? (
+                {safeAvatar && !avatarError ? (
                   <img
                     src={safeAvatar}
                     alt="Avatar Ổ kẹo của Wyn"
                     referrerPolicy="no-referrer"
+                    onError={() => setAvatarError(true)}
                     className="h-full w-full object-cover"
                   />
                 ) : (

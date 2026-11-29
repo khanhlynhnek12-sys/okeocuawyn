@@ -1,6 +1,10 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Candy } from 'lucide-react';
-import { sanitizeImageSrc } from '../types/character';
+import {
+  isVideoMediaUrl,
+  sanitizeImageSrc,
+  sanitizeMediaSrc,
+} from '../types/character';
 import { AnimatedFlowerBackdrop } from './AnimatedFlowerBackdrop';
 
 interface HeroOrnamentalBannerProps {
@@ -19,7 +23,18 @@ export function HeroOrnamentalBanner({
   effectsEnabled = true,
 }: HeroOrnamentalBannerProps) {
   const safeAvatar = sanitizeImageSrc(avatarUrl);
-  const safeFrameBg = sanitizeImageSrc(frameBgUrl);
+  const safeFrameBg = sanitizeMediaSrc(frameBgUrl);
+  const isVideoFrame = Boolean(safeFrameBg && isVideoMediaUrl(safeFrameBg));
+  const [frameBgError, setFrameBgError] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
+
+  useEffect(() => {
+    setFrameBgError(false);
+  }, [safeFrameBg]);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [safeAvatar]);
 
   return (
     <div className="relative mx-auto max-w-4xl pt-3 pb-10 sm:pt-4 sm:pb-12">
@@ -27,17 +42,32 @@ export function HeroOrnamentalBanner({
       <div className="relative rounded-[22px] border-2 border-[#A7BFE6] bg-gradient-to-b from-[#FFFFFF] via-[#F7FAFF] to-[#EAF2FE] shadow-[0_10px_28px_-14px_rgba(120,148,200,0.35)] dark:border-[#4D6494] dark:from-[#1B2236] dark:via-[#171D30] dark:to-[#121726] dark:shadow-[0_14px_34px_-14px_rgba(0,0,0,0.65)]">
         {/* Inner hairline border & soft cloud ambient glow or custom frame background */}
         <div className="pointer-events-none absolute inset-[4px] overflow-hidden rounded-[17px] border border-[#D4E2FA] dark:border-[#34466D]">
-          {safeFrameBg ? (
+          {safeFrameBg && !frameBgError ? (
             <>
-              <img
-                src={safeFrameBg}
-                alt=""
-                referrerPolicy="no-referrer"
-                style={{ opacity: frameBgOpacity }}
-                className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
-                  effectsEnabled ? 'animate-frame-flower-sway' : ''
-                }`}
-              />
+              {isVideoFrame ? (
+                <video
+                  src={safeFrameBg}
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  disablePictureInPicture
+                  onError={() => setFrameBgError(true)}
+                  style={{ opacity: frameBgOpacity }}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={safeFrameBg}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={() => setFrameBgError(true)}
+                  style={{ opacity: frameBgOpacity }}
+                  className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
+                    effectsEnabled ? 'animate-frame-flower-sway' : ''
+                  }`}
+                />
+              )}
               <div className="absolute inset-0 bg-gradient-to-r from-white/75 via-white/50 to-white/25 dark:from-[#121726]/85 dark:via-[#121726]/60 dark:to-[#121726]/35" />
             </>
           ) : (
@@ -533,11 +563,12 @@ export function HeroOrnamentalBanner({
           </svg>
 
           <div className="relative z-10 flex h-[64px] w-[64px] flex-col items-center justify-center overflow-hidden rounded-full sm:h-[82px] sm:w-[82px]">
-            {safeAvatar ? (
+            {safeAvatar && !avatarError ? (
               <img
                 src={safeAvatar}
                 alt="Ảnh đại diện Ổ kẹo của Wyn"
                 referrerPolicy="no-referrer"
+                onError={() => setAvatarError(true)}
                 className="h-full w-full object-cover"
               />
             ) : (

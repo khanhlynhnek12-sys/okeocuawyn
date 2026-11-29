@@ -71,11 +71,11 @@ export function loadAppearance(): SiteAppearance {
           : '',
       pageBgUrl:
         typeof parsed.pageBgUrl === 'string'
-          ? sanitizeImageSrc(parsed.pageBgUrl) ?? ''
+          ? sanitizeMediaSrc(parsed.pageBgUrl) ?? ''
           : '',
       frameBgUrl:
         typeof parsed.frameBgUrl === 'string'
-          ? sanitizeImageSrc(parsed.frameBgUrl) ?? ''
+          ? sanitizeMediaSrc(parsed.frameBgUrl) ?? ''
           : '',
       loadingBgUrl:
         typeof parsed.loadingBgUrl === 'string'
@@ -591,7 +591,8 @@ function renderCompressedCanvas(
 export function compressImageFile(
   file: File,
   preset: CompressionPreset,
-  targetType: 'avatar' | 'background'
+  targetType: 'avatar' | 'background',
+  maxDataUrlChars?: number
 ): Promise<CompressionResult> {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) {
@@ -612,8 +613,31 @@ export function compressImageFile(
       img.onerror = () => reject(new Error('Không thể giải mã tệp ảnh này.'));
       img.onload = () => {
         try {
-          const { maxDim, quality } = getCompressionSpec(preset, targetType);
-          const compressedDataUrl = renderCompressedCanvas(img, maxDim, quality);
+          const spec = getCompressionSpec(preset, targetType);
+          let currentMaxDim = spec.maxDim;
+          let currentQuality = spec.quality;
+          let compressedDataUrl = renderCompressedCanvas(
+            img,
+            currentMaxDim,
+            currentQuality
+          );
+
+          if (maxDataUrlChars && maxDataUrlChars > 0) {
+            let attempts = 0;
+            while (compressedDataUrl.length > maxDataUrlChars && attempts < 6) {
+              attempts += 1;
+              currentQuality = Math.max(0.38, Number((currentQuality - 0.1).toFixed(2)));
+              if (attempts >= 2) {
+                currentMaxDim = Math.max(320, Math.round(currentMaxDim * 0.78));
+              }
+              compressedDataUrl = renderCompressedCanvas(
+                img,
+                currentMaxDim,
+                currentQuality
+              );
+            }
+          }
+
           const originalBytes = file.size;
           const compressedBytes = estimateDataUrlBytes(compressedDataUrl);
           const savedPercent =

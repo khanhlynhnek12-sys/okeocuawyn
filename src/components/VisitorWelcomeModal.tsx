@@ -1,7 +1,11 @@
 import { FormEvent, useState } from 'react';
 import { Candy, Sparkles } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { signInUserAsGuest, signInUserWithGoogle } from '../firebase';
+import {
+  getGoogleAuthErrorMessage,
+  signInUserAsGuest,
+  signInUserWithGoogle,
+} from '../firebase';
 import { GuestProfile, saveGuestProfile } from '../utils/siteStorage';
 
 interface VisitorWelcomeModalProps {
@@ -57,8 +61,8 @@ export function VisitorWelcomeModal({
       };
       saveGuestProfile(profile);
       onSuccess(profile, user);
-    } catch {
-      setErrorMsg('Không thể đăng nhập Google. Hãy thử lại nhé.');
+    } catch (err: unknown) {
+      setErrorMsg(getGoogleAuthErrorMessage(err));
     } finally {
       setBusy(false);
     }

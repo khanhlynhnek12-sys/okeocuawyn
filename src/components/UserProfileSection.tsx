@@ -8,6 +8,7 @@ import {
   Sparkles,
   UserRound,
 } from 'lucide-react';
+import { sanitizeImageSrc } from '../types/character';
 import { GuestProfile, compressImageFile } from '../utils/siteStorage';
 
 interface UserProfileSectionProps {
@@ -47,6 +48,7 @@ export function UserProfileSection({
   const [avatarUrl, setAvatarUrl] = useState(initialAvatar);
   const [bio, setBio] = useState(guestProfile?.bio || '');
   const [isCompressing, setIsCompressing] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -54,6 +56,10 @@ export function UserProfileSection({
     setAvatarUrl(initialAvatar);
     setBio(guestProfile?.bio || '');
   }, [initialName, initialAvatar, guestProfile?.bio]);
+
+  useEffect(() => {
+    setAvatarError(false);
+  }, [avatarUrl]);
 
   const handleImageFile = async (file: File) => {
     setIsCompressing(true);
@@ -75,12 +81,21 @@ export function UserProfileSection({
   const handleSaveProfile = (e: FormEvent) => {
     e.preventDefault();
     const cleanName = displayName.trim().slice(0, 40) || 'Khách ghé ổ';
+    const rawAvatar = avatarUrl.trim();
+    const safeAvatar = rawAvatar ? sanitizeImageSrc(rawAvatar) : '';
+    if (rawAvatar && !safeAvatar) {
+      setNote({
+        ok: false,
+        text: 'Link ảnh đại diện không hợp lệ (hãy dùng link https://... hoặc tải ảnh từ máy).',
+      });
+      return;
+    }
     const profile: GuestProfile = {
       active: true,
       displayName: cleanName,
-      avatarUrl: avatarUrl.trim(),
+      avatarUrl: safeAvatar || '',
       bio: bio.trim().slice(0, 200),
-      mode: isGoogleUser ? 'firebase' : 'local',
+      mode: firebaseUser ? 'firebase' : 'local',
       updatedAt: Date.now(),
     };
     onGuestChange(profile);
@@ -135,11 +150,12 @@ export function UserProfileSection({
         <div className="md:col-span-4">
           <div className="rounded-3xl border border-[#EED9DE] bg-white p-6 text-center shadow-xs dark:border-[#3E2E42] dark:bg-[#1E1721]">
             <div className="relative mx-auto h-24 w-24 overflow-hidden rounded-full border-2 border-[#A80D47] bg-[#FCEEF2] shadow-sm dark:border-[#FF8EB8] dark:bg-[#2B1F2E]">
-              {avatarUrl ? (
+              {avatarUrl && !avatarError ? (
                 <img
                   src={avatarUrl}
                   alt={displayName}
                   referrerPolicy="no-referrer"
+                  onError={() => setAvatarError(true)}
                   className="h-full w-full object-cover"
                 />
               ) : (
@@ -251,7 +267,7 @@ export function UserProfileSection({
                 </div>
               </div>
               <input
-                type="url"
+                type="text"
                 value={avatarUrl}
                 onChange={(e) => setAvatarUrl(e.target.value)}
                 placeholder="Hoặc dán link ảnh đại diện (https://...)"

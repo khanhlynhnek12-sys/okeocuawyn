@@ -100,6 +100,29 @@ export async function signInUserWithGoogle(): Promise<User> {
   return result.user;
 }
 
+export function getGoogleAuthErrorMessage(err: unknown): string {
+  const code =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+      return 'Bạn đã đóng cửa sổ đăng nhập Google.';
+    case 'auth/cancelled-popup-request':
+      return 'Yêu cầu đăng nhập trước đó đã bị hủy, hãy thử bấm lại nhé.';
+    case 'auth/popup-blocked':
+      return 'Trình duyệt đã chặn cửa sổ pop-up Google. Hãy cho phép mở pop-up hoặc vào bằng tên Khách nhé.';
+    case 'auth/unauthorized-domain':
+      return 'Tên miền hiện tại chưa được cấp phép đăng nhập Google trên Firebase (okecuawyn). Hãy vào bằng tên Khách hoặc thêm tên miền vào Authorized domains.';
+    case 'auth/operation-not-allowed':
+      return 'Đăng nhập Google chưa được bật trong Firebase Authentication của dự án.';
+    case 'auth/network-request-failed':
+      return 'Lỗi kết nối mạng khi đăng nhập Google. Vui lòng thử lại.';
+    default:
+      return 'Không thể đăng nhập bằng Google lúc này. Hãy thử lại hoặc vào bằng tên Khách nhé.';
+  }
+}
+
 export interface GuestSignInResult {
   mode: 'firebase-anonymous' | 'local-guest';
   displayName: string;
