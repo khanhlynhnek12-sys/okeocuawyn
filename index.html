@@ -3,6 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (event) {
+          var src = (event && event.filename) || '';
+          var msg = (event && event.message) || '';
+          var stack =
+            event && event.error && typeof event.error.stack === 'string'
+              ? event.error.stack
+              : '';
+          if (
+            src.indexOf('chrome-extension://') === 0 ||
+            src.indexOf('moz-extension://') === 0 ||
+            src.indexOf('safari-extension://') === 0 ||
+            stack.indexOf('chrome-extension://') !== -1 ||
+            msg.indexOf('Cannot set property fetch of #<Window>') !== -1
+          ) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          }
+        },
+        true
+      );
+    </script>
     <title>Ổ kẹo của Wyn</title>
     <meta name="description" content="Không gian lưu trữ và chọn lọc thẻ nhân vật của Wyn — xem ảnh, thể loại, backstory, tin nhắn đầu và liên kết nhân vật." />
     <meta property="og:title" content="Ổ kẹo của Wyn" />

@@ -78,9 +78,9 @@ export function loadAppearance(): SiteAppearance {
           ? sanitizeMediaSrc(parsed.frameBgUrl) ?? ''
           : '',
       loadingBgUrl:
-        typeof parsed.loadingBgUrl === 'string'
-          ? sanitizeMediaSrc(parsed.loadingBgUrl) ?? ''
-          : '',
+        typeof parsed.loadingBgUrl === 'string' && parsed.loadingBgUrl.trim()
+          ? sanitizeMediaSrc(parsed.loadingBgUrl) ?? DEFAULT_APPEARANCE.loadingBgUrl
+          : DEFAULT_APPEARANCE.loadingBgUrl,
       pageBgOpacity:
         typeof parsed.pageBgOpacity === 'number'
           ? Math.min(1, Math.max(0.15, parsed.pageBgOpacity))

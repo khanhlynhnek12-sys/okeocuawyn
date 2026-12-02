@@ -1378,7 +1378,7 @@ export function AdminModal({
                   onReset={() =>
                     onChangeAppearance({
                       ...appearance,
-                      loadingBgUrl: '',
+                      loadingBgUrl: DEFAULT_APPEARANCE.loadingBgUrl,
                       loadingBgOpacity: DEFAULT_APPEARANCE.loadingBgOpacity,
                     })
                   }

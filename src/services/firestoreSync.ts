@@ -61,7 +61,10 @@ export function subscribeSiteConfig(
         avatarUrl: typeof d.avatarUrl === 'string' ? d.avatarUrl : '',
         pageBgUrl: typeof d.pageBgUrl === 'string' ? d.pageBgUrl : '',
         frameBgUrl: typeof d.frameBgUrl === 'string' ? d.frameBgUrl : '',
-        loadingBgUrl: typeof d.loadingBgUrl === 'string' ? d.loadingBgUrl : '',
+        loadingBgUrl:
+          typeof d.loadingBgUrl === 'string' && d.loadingBgUrl.trim()
+            ? d.loadingBgUrl
+            : DEFAULT_APPEARANCE.loadingBgUrl,
         pageBgOpacity:
           typeof d.pageBgOpacity === 'number'
             ? Math.min(1, Math.max(0.15, d.pageBgOpacity))

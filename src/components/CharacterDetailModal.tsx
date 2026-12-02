@@ -64,7 +64,7 @@ export function CharacterDetailModal({
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#EED9DE] bg-[#FDF6F7] shadow-2xl md:grid md:grid-cols-12 dark:border-[#392935] dark:bg-[#19131C]"
+        className="relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#EED9DE] bg-[#FDF6F7] shadow-2xl md:grid md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] dark:border-[#392935] dark:bg-[#19131C]"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -84,7 +84,7 @@ export function CharacterDetailModal({
           />
         </div>
 
-        <div className="flex flex-1 flex-col overflow-y-auto p-6 sm:p-8 md:col-span-7">
+        <div className="candy-card-scroll flex min-h-0 flex-1 flex-col overflow-y-auto p-6 sm:p-8 md:col-span-7 md:max-h-[90vh]">
           <div className="pr-12">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#7A636A] dark:text-[#BBA7B0]">
               <span className="font-semibold text-[#A80D47] dark:text-[#FB7185]">

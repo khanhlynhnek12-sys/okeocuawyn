@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Candy } from 'lucide-react';
 import {
   isVideoMediaUrl,
   sanitizeImageSrc,
   sanitizeMediaSrc,
 } from '../types/character';
+import { DEFAULT_LOADING_BG_URL } from '../types/theme';
 
 interface InitialCandyLoaderProps {
   avatarUrl?: string;
@@ -15,10 +16,113 @@ interface InitialCandyLoaderProps {
   onFinish: () => void;
 }
 
+function PastelButterfly({
+  size = 56,
+  flapDuration = '0.44s',
+  effectsEnabled = true,
+  className = '',
+}: {
+  size?: number;
+  flapDuration?: string;
+  effectsEnabled?: boolean;
+  className?: string;
+}) {
+  const gradId = useId();
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      aria-hidden="true"
+      className={`overflow-visible drop-shadow-[0_3px_6px_rgba(96,165,250,0.32)] ${className}`}
+    >
+      <defs>
+        <linearGradient id={`${gradId}-wing`} x1="10%" y1="10%" x2="90%" y2="90%">
+          <stop offset="0%" stopColor="#BAE6FD" stopOpacity="0.92" />
+          <stop offset="38%" stopColor="#E0F7FA" stopOpacity="0.88" />
+          <stop offset="68%" stopColor="#FCE7F3" stopOpacity="0.88" />
+          <stop offset="100%" stopColor="#FEF9C3" stopOpacity="0.9" />
+        </linearGradient>
+      </defs>
+
+      {/* Left Wing (flapping) */}
+      <g
+        style={{
+          transformOrigin: '50px 50px',
+          animationDuration: flapDuration,
+        }}
+        className={effectsEnabled ? 'animate-pastel-wing-l' : ''}
+      >
+        <path
+          d="M49 46 C36 22, 12 10, 7 24 C3 36, 18 52, 47 52 Z"
+          fill={`url(#${gradId}-wing)`}
+          stroke="#60A5FA"
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M47 53 C28 53, 12 66, 17 79 C21 88, 30 84, 34 89 C40 84, 45 71, 49 58 Z"
+          fill={`url(#${gradId}-wing)`}
+          stroke="#60A5FA"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M46 47 C32 34, 21 25, 14 25 M45 55 C34 64, 26 73, 24 80"
+          stroke="#93C5FD"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Right Wing (flapping) */}
+      <g
+        style={{
+          transformOrigin: '50px 50px',
+          animationDuration: flapDuration,
+        }}
+        className={effectsEnabled ? 'animate-pastel-wing-r' : ''}
+      >
+        <path
+          d="M51 46 C64 22, 88 10, 93 24 C97 36, 82 52, 53 52 Z"
+          fill={`url(#${gradId}-wing)`}
+          stroke="#60A5FA"
+          strokeWidth="2.1"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M53 53 C72 53, 88 66, 83 79 C79 88, 70 84, 66 89 C60 84, 55 71, 51 58 Z"
+          fill={`url(#${gradId}-wing)`}
+          stroke="#60A5FA"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M54 47 C68 34, 79 25, 86 25 M55 55 C66 64, 74 73, 76 80"
+          stroke="#93C5FD"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+        />
+      </g>
+
+      {/* Body & Antennae */}
+      <ellipse cx="50" cy="53" rx="2.5" ry="12" fill="#3B82F6" />
+      <circle cx="50" cy="40" r="2.7" fill="#2563EB" />
+      <path
+        d="M48.5 38 C45 30, 41 27, 38 28 M51.5 38 C55 30, 59 27, 62 28"
+        stroke="#60A5FA"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function InitialCandyLoader({
   avatarUrl = '',
-  loadingBgUrl = '',
-  loadingBgOpacity = 0.78,
+  loadingBgUrl = DEFAULT_LOADING_BG_URL,
+  loadingBgOpacity = 0.9,
   effectsEnabled = true,
   onFinish,
 }: InitialCandyLoaderProps) {
@@ -27,7 +131,8 @@ export function InitialCandyLoader({
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
 
-  const safeLoadingBg = sanitizeMediaSrc(loadingBgUrl);
+  const safeLoadingBg =
+    sanitizeMediaSrc(loadingBgUrl) || DEFAULT_LOADING_BG_URL;
   const isVideoBg = Boolean(safeLoadingBg && isVideoMediaUrl(safeLoadingBg));
   const safeAvatar = sanitizeImageSrc(avatarUrl);
   const [resolvedVideoSrc, setResolvedVideoSrc] = useState<string>('');
@@ -60,23 +165,37 @@ export function InitialCandyLoader({
       return;
     }
 
-    let cancelled = false;
     let createdUrl = '';
-    void fetch(safeLoadingBg)
-      .then((res) => res.blob())
-      .then((blob) => {
-        if (cancelled) return;
-        createdUrl = URL.createObjectURL(blob);
-        setResolvedVideoSrc(createdUrl);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setResolvedVideoSrc(safeLoadingBg);
+    try {
+      const commaIdx = safeLoadingBg.indexOf(',');
+      if (commaIdx === -1) {
+        setResolvedVideoSrc(safeLoadingBg);
+        return;
+      }
+      const header = safeLoadingBg.slice(5, commaIdx);
+      const mimeType = header.split(';')[0] || 'video/mp4';
+      const isBase64 = header.includes(';base64');
+      const payload = safeLoadingBg.slice(commaIdx + 1);
+
+      let blob: Blob;
+      if (isBase64) {
+        const binary = window.atob(payload);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
         }
-      });
+        blob = new Blob([bytes], { type: mimeType });
+      } else {
+        blob = new Blob([decodeURIComponent(payload)], { type: mimeType });
+      }
+
+      createdUrl = URL.createObjectURL(blob);
+      setResolvedVideoSrc(createdUrl);
+    } catch {
+      setResolvedVideoSrc(safeLoadingBg);
+    }
 
     return () => {
-      cancelled = true;
       if (createdUrl) {
         URL.revokeObjectURL(createdUrl);
       }
@@ -332,12 +451,12 @@ export function InitialCandyLoader({
               referrerPolicy="no-referrer"
               onError={() => setBgMediaError(true)}
               style={{ opacity: loadingBgOpacity }}
-              className={`h-full w-full object-cover will-change-transform motion-reduce:animate-none ${
-                effectsEnabled ? 'animate-loading-bg-sway' : ''
+              className={`h-full w-full object-cover object-center will-change-transform motion-reduce:animate-none ${
+                effectsEnabled ? 'animate-loading-bg-sway' : 'scale-110'
               }`}
             />
           )}
-          <div className="absolute inset-0 z-[3] bg-[#A7C5EE]/30 dark:bg-[#131D36]/55" />
+          <div className="absolute inset-0 z-[3] bg-[#DCEBFF]/15 dark:bg-[#131D36]/55" />
         </div>
       )}
 
@@ -562,23 +681,75 @@ export function InitialCandyLoader({
           />
         </svg>
 
-        {/* Tiny pink butterflies (top-right & bottom-left) */}
-        <svg
-          viewBox="0 0 20 16"
-          className={`absolute top-[22%] right-[20%] h-4 w-5 -rotate-12 fill-[#F472B6] ${
-            effectsEnabled ? 'animate-butterfly-sway' : ''
+        {/* Flying Pastel Watercolor Butterflies across Loading Stage */}
+        <div
+          className={`absolute top-[16%] left-0 z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-1' : 'left-[14%]'
           }`}
         >
-          <path d="M9 7C6 2 1 1 1 5C1 8 5 9 8 9C5 10 2 12 4 14C6 15 8 13 9 10V14H11V10C12 13 14 15 16 14C18 12 15 10 12 9C15 9 19 8 19 5C19 1 14 2 11 7H9Z" />
-        </svg>
-        <svg
-          viewBox="0 0 20 16"
-          className={`absolute bottom-[15%] left-[21%] h-4 w-5 rotate-12 fill-[#F472B6] ${
-            effectsEnabled ? 'animate-butterfly-sway' : ''
+          <PastelButterfly
+            size={62}
+            flapDuration="0.42s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
+        <div
+          className={`absolute top-[64%] left-0 z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-2' : 'left-[74%]'
           }`}
         >
-          <path d="M9 7C6 2 1 1 1 5C1 8 5 9 8 9C5 10 2 12 4 14C6 15 8 13 9 10V14H11V10C12 13 14 15 16 14C18 12 15 10 12 9C15 9 19 8 19 5C19 1 14 2 11 7H9Z" />
-        </svg>
+          <PastelButterfly
+            size={54}
+            flapDuration="0.38s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
+        <div
+          className={`absolute top-[22%] right-[16%] z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-3' : ''
+          }`}
+        >
+          <PastelButterfly
+            size={48}
+            flapDuration="0.46s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
+        <div
+          className={`absolute bottom-[22%] left-[15%] z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-4' : ''
+          }`}
+        >
+          <PastelButterfly
+            size={52}
+            flapDuration="0.4s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
+        <div
+          className={`absolute top-[46%] left-[10%] z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-3' : ''
+          }`}
+          style={{ animationDelay: '-4.2s' }}
+        >
+          <PastelButterfly
+            size={36}
+            flapDuration="0.35s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
+        <div
+          className={`absolute right-[10%] bottom-[34%] z-[4] will-change-transform ${
+            effectsEnabled ? 'animate-butterfly-fly-4' : ''
+          }`}
+          style={{ animationDelay: '-2.1s' }}
+        >
+          <PastelButterfly
+            size={40}
+            flapDuration="0.37s"
+            effectsEnabled={effectsEnabled}
+          />
+        </div>
 
         {/* Outlined white puffy stars on sides */}
         <svg

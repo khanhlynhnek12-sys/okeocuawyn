@@ -25,6 +25,7 @@ import { CandyRankingSection } from './components/CandyRankingSection';
 import { CharacterCard } from './components/CharacterCard';
 import { CharacterDetailModal } from './components/CharacterDetailModal';
 import { CharacterImage } from './components/CharacterImage';
+import { DarkFloralBackdrop } from './components/DarkFloralBackdrop';
 import { DisplayControlBar } from './components/DisplayControlBar';
 import { FallingPixelCandyOverlay } from './components/FallingPixelCandyOverlay';
 import { GenresSection } from './components/GenresSection';
@@ -72,6 +73,8 @@ import {
 } from './types/character';
 import { LoveFeedback } from './types/feedback';
 import {
+  DARK_MODE_FLORAL_BG_URL,
+  DARK_MODE_FRAME_BG_URL,
   DEFAULT_HOME_GREETING,
   DisplaySettings,
   SiteAppearance,
@@ -113,7 +116,6 @@ type ActiveTab =
 const NAV_ITEMS: { id: ActiveTab; label: string }[] = [
   { id: 'home', label: 'Trang chủ' },
   { id: 'characters', label: 'Ổ chứa kẹo' },
-  { id: 'genres', label: 'Thể loại' },
   { id: 'profile', label: 'Hồ sơ' },
   { id: 'love', label: 'NƠI GỬI LỜI YÊU CHO CHỒNG' },
   { id: 'gacha', label: 'GACHA KẸO NGON' },
@@ -700,11 +702,18 @@ export default function App() {
     }
   };
 
-  const safePageBg = sanitizeMediaSrc(appearance.pageBgUrl);
-  const isVideoPageBg = Boolean(safePageBg && isVideoMediaUrl(safePageBg));
-  const safeHeaderAvatar = sanitizeImageSrc(appearance.avatarUrl);
   const [pageBgError, setPageBgError] = useState(false);
   const [headerAvatarError, setHeaderAvatarError] = useState(false);
+  const isDarkMode = displaySettings.mode === 'dark';
+  const safePageBg = sanitizeMediaSrc(appearance.pageBgUrl);
+  const isDarkOnlyPageBg =
+    safePageBg === DARK_MODE_FLORAL_BG_URL ||
+    safePageBg === DARK_MODE_FRAME_BG_URL;
+  const hasCustomPageBg = Boolean(
+    safePageBg && !pageBgError && (!isDarkOnlyPageBg || isDarkMode)
+  );
+  const isVideoPageBg = Boolean(safePageBg && isVideoMediaUrl(safePageBg));
+  const safeHeaderAvatar = sanitizeImageSrc(appearance.avatarUrl);
 
   useEffect(() => {
     setPageBgError(false);
@@ -843,7 +852,12 @@ export default function App() {
       id="top"
       className="site-shell relative flex min-h-screen flex-col overflow-x-clip text-[#241B1E] transition-colors duration-200 dark:text-[#F5ECF0]"
     >
-      {safePageBg && !pageBgError ? (
+      {isDarkMode ? (
+        <DarkFloralBackdrop
+          enabled={displaySettings.effectsEnabled}
+          opacity={appearance.pageBgOpacity}
+        />
+      ) : hasCustomPageBg && safePageBg ? (
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           {isVideoPageBg ? (
             <video
@@ -894,7 +908,10 @@ export default function App() {
       />
 
       <header className="site-header sticky top-0 z-30 border-b backdrop-blur-md shadow-[0_6px_22px_-12px_rgba(168,13,71,0.18)] dark:shadow-[0_8px_26px_-12px_rgba(0,0,0,0.65)]">
-        <HeaderDecor effectsEnabled={displaySettings.effectsEnabled} />
+        <HeaderDecor
+          effectsEnabled={displaySettings.effectsEnabled}
+          isDarkMode={isDarkMode}
+        />
 
         <div className="relative z-10 mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3 py-2.5 sm:px-5 xl:gap-4">
           <button
@@ -945,12 +962,12 @@ export default function App() {
 
           <nav
             aria-label="Điều hướng chính"
-            className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-1 overflow-x-auto font-[family-name:var(--font-pixel)] text-[14px] font-semibold tracking-[0.02em] text-[#5E4A50] xl:text-[15px] dark:text-[#C8B5C2]"
+            className="hidden lg:flex min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden font-[family-name:var(--font-pixel)] text-[13.5px] font-semibold tracking-[0.02em] text-[#5E4A50] xl:gap-1 xl:text-[15px] dark:text-[#C8B5C2]"
           >
             {NAV_ITEMS.map((item, idx) => {
               const isActive = activeTab === item.id;
               return (
-                <div key={item.id} className="flex items-center gap-1 shrink-0">
+                <div key={item.id} className="flex items-center gap-0.5 xl:gap-1 shrink-0">
                   {idx > 0 && (
                     <span
                       aria-hidden="true"
@@ -960,7 +977,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo(item.id)}
-                    className={`relative rounded-md px-2 py-1 transition-all whitespace-nowrap shrink-0 xl:px-2.5 ${
+                    className={`relative rounded-md px-1.5 py-1 transition-all whitespace-nowrap shrink-0 xl:px-2.5 ${
                       isActive
                         ? 'bg-white/90 text-[#A80D47] shadow-[2px_2px_0_0_rgba(168,13,71,0.22)] ring-1 ring-[#E4B8C9] dark:bg-[#2A1E33]/95 dark:text-[#FFD1E3] dark:shadow-[2px_2px_0_0_rgba(251,113,133,0.28)] dark:ring-[#6B4A73]'
                         : 'hover:bg-white/60 hover:text-[#241B1E] dark:hover:bg-[#241A2C]/70 dark:hover:text-white'
@@ -1153,7 +1170,7 @@ export default function App() {
 
         <nav
           aria-label="Điều hướng di động"
-          className="relative z-10 flex items-center gap-2 overflow-x-auto border-t border-[#F4E6E9] px-4 py-2 font-[family-name:var(--font-pixel)] text-[15px] font-semibold tracking-[0.03em] text-[#5E4A50] lg:hidden dark:border-[#2C202A] dark:text-[#C5B2BA]"
+          className="relative z-10 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden border-t border-[#F4E6E9] px-4 py-2 font-[family-name:var(--font-pixel)] text-[15px] font-semibold tracking-[0.03em] text-[#5E4A50] lg:hidden dark:border-[#2C202A] dark:text-[#C5B2BA]"
         >
           {NAV_ITEMS.map((item, idx) => {
             const isActive = activeTab === item.id;
@@ -1204,6 +1221,7 @@ export default function App() {
                 frameBgUrl={appearance.frameBgUrl}
                 frameBgOpacity={appearance.frameBgOpacity}
                 effectsEnabled={displaySettings.effectsEnabled}
+                isDarkMode={isDarkMode}
               >
                 <div className="max-w-lg">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
@@ -1211,7 +1229,7 @@ export default function App() {
                       <Sparkles className="h-3 w-3" aria-hidden="true" />
                       <span>Không gian chọn nhân vật</span>
                     </span>
-                    <span className="inline-flex items-center rounded-full border border-[#D4E2FA] bg-white/85 px-2.5 py-0.5 text-[#647BA8] dark:border-[#394E78] dark:bg-[#1E263D]/90 dark:text-[#BDD0F7]">
+                    <span className="inline-flex items-center rounded-full border border-[#D4E2FA] bg-white/85 px-2.5 py-0.5 text-[#647BA8] dark:border-[#6B2D44] dark:bg-[#2A111B]/90 dark:text-[#FAD2DF]">
                       Sân khấu chính
                     </span>
                   </div>
@@ -1232,7 +1250,7 @@ export default function App() {
                         ✦
                       </span>
                       <h1
-                        className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7472DC] bg-clip-text font-[family-name:var(--font-script)] text-3xl leading-tight text-transparent drop-shadow-[0_3px_10px_rgba(222,62,124,0.22)] sm:text-4xl dark:from-[#FFC6E0] dark:via-[#FFF2F7] dark:to-[#BAD8FF] dark:drop-shadow-[0_3px_12px_rgba(186,216,255,0.28)] ${
+                        className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7472DC] bg-clip-text font-[family-name:var(--font-script)] text-3xl leading-tight text-transparent drop-shadow-[0_3px_10px_rgba(222,62,124,0.22)] sm:text-4xl dark:from-[#FFE4EE] dark:via-[#FFF2F7] dark:to-[#FDA4AF] dark:drop-shadow-[0_3px_12px_rgba(251,113,133,0.35)] ${
                           displaySettings.effectsEnabled ? 'animate-text-shimmer' : ''
                         }`}
                       >
@@ -1240,7 +1258,7 @@ export default function App() {
                       </h1>
                       <span
                         aria-hidden="true"
-                        className="text-sm text-[#7472DC] drop-shadow-xs dark:text-[#BAD8FF]"
+                        className="text-sm text-[#7472DC] drop-shadow-xs dark:text-[#FDA4AF]"
                       >
                         ✦
                       </span>
@@ -1253,7 +1271,7 @@ export default function App() {
                     >
                       <path
                         d="M4 7C42 2 76 11 110 6C144 1 178 10 216 5"
-                        stroke="url(#titleFlourish)"
+                        stroke={isDarkMode ? 'url(#titleFlourishDark)' : 'url(#titleFlourish)'}
                         strokeWidth="2"
                         strokeLinecap="round"
                       />
@@ -1263,6 +1281,12 @@ export default function App() {
                           <stop offset="30%" stopColor="#EC4899" stopOpacity="0.75" />
                           <stop offset="70%" stopColor="#93C5FD" stopOpacity="0.85" />
                           <stop offset="100%" stopColor="#C4B5FD" stopOpacity="0.2" />
+                        </linearGradient>
+                        <linearGradient id="titleFlourishDark" x1="4" y1="6" x2="216" y2="6" gradientUnits="userSpaceOnUse">
+                          <stop offset="0%" stopColor="#FDA4AF" stopOpacity="0.25" />
+                          <stop offset="30%" stopColor="#E11D48" stopOpacity="0.85" />
+                          <stop offset="70%" stopColor="#FBCFE8" stopOpacity="0.9" />
+                          <stop offset="100%" stopColor="#9F1239" stopOpacity="0.25" />
                         </linearGradient>
                       </defs>
                     </svg>
@@ -1293,7 +1317,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={scrollToEntrance}
-                      className="inline-flex items-center rounded-lg border border-[#C6D8F4] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#4B6699] transition-colors hover:bg-white dark:border-[#3C4F78] dark:bg-[#222B45]/95 dark:text-[#C8D9FA] dark:hover:bg-[#2A3555] whitespace-nowrap shrink-0"
+                      className="inline-flex items-center rounded-lg border border-[#C6D8F4] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#4B6699] transition-colors hover:bg-white dark:border-[#6B2D44] dark:bg-[#2B121C]/95 dark:text-[#FAD2DF] dark:hover:bg-[#3A1926] whitespace-nowrap shrink-0"
                     >
                       Khám phá Nơi vào ổ
                     </button>
@@ -1378,12 +1402,12 @@ export default function App() {
               <div className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#FCEEF2] to-[#EAF2FE] text-xs text-[#A80D47] ring-1 ring-[#EED9DE] dark:from-[#2C1F30] dark:to-[#20273D] dark:text-[#FDA4AF] dark:ring-[#4A3652]"
+                  className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#FCEEF2] to-[#EAF2FE] text-xs text-[#A80D47] ring-1 ring-[#EED9DE] dark:from-[#331622] dark:to-[#230E18] dark:text-[#FDA4AF] dark:ring-[#6B2D44]"
                 >
                   ✦
                 </span>
                 <div>
-                  <h2 className="bg-gradient-to-r from-[#241B1E] via-[#A80D47] to-[#5B4F8A] bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl dark:from-[#FFF0F6] dark:via-[#FDA4AF] dark:to-[#BBD8FF]">
+                  <h2 className="bg-gradient-to-r from-[#241B1E] via-[#A80D47] to-[#5B4F8A] bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl dark:from-[#FFF0F6] dark:via-[#FDA4AF] dark:to-[#F9A8D4]">
                     Nơi vào ổ
                   </h2>
                   <p className="mt-1 text-sm text-[#6E5960] dark:text-[#BBA7B0]">
@@ -1744,13 +1768,14 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-7 lg:grid-cols-2 lg:gap-7">
                   {filteredCharacters.map((character, index) => (
                     <CharacterCard
                       key={character.id}
                       character={character}
                       index={index}
                       isLiked={likedIds.includes(character.id)}
+                      effectsEnabled={displaySettings.effectsEnabled}
                       onToggleLike={(item) => void handleToggleLikeCharacter(item)}
                       onSelect={(item) => setSelectedCharacterId(item.id)}
                     />
@@ -1766,6 +1791,7 @@ export default function App() {
             characters={characters}
             likedIds={likedIds}
             selectedGenre={selectedGenre}
+            effectsEnabled={displaySettings.effectsEnabled}
             onSelectGenre={(genre) => setSelectedGenre(genre)}
             onSelectCharacter={(char) => setSelectedCharacterId(char.id)}
             onToggleLike={(item) => void handleToggleLikeCharacter(item)}
@@ -1847,7 +1873,6 @@ export default function App() {
                 <p className="font-bold text-[#A80D47] dark:text-[#FB7185]">⋆୨୧˚𝓟𝓲𝓷𝓟𝓸𝓼𝓽-𝓐𝓫𝓸𝓾𝓜𝓮˚୨୧⋆</p>
                 <p>જ⁀➴ ♡ Name: Lâm Hy</p>
                 <p>જ⁀➴ ♡ Nickname: Wyn or Hy Hy</p>
-                <p>જ⁀➴ ♡ Tuổi : &lt;18</p>
                 <p>જ⁀➴ ♡ Thể loại: Đa dạng ( chủ yếu ngọt và ngược không làm 18+/NSFW chỉ có SFW )</p>
                 <p>જ⁀➴ ♡ Tâm tư giới thiệu: Chắc có lẽ là cơ duyên đưa Wyn đến với thế giới chatbot ´꒳` Từ một user vô danh, Wyn thử một lần mang những đứa con tinh thần ra mắt mọi người 🎀. Được đón nhận và ủng hộ là niềm vui của Wyn. Cảm ơn mọi người nhiều nha ᰔᩚᰔᩚᰔᩚ</p>
                 <p>જ⁀➴ ♡ Wyn có sử dụng sự trợ giúp của AI</p>

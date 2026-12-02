@@ -65,7 +65,7 @@ export function UserProfileSection({
     setIsCompressing(true);
     setNote(null);
     try {
-      const res = await compressImageFile(file, 'balanced', 'avatar');
+      const res = await compressImageFile(file, 'balanced', 'avatar', 380_000);
       setAvatarUrl(res.url);
       setNote({ ok: true, text: res.note });
     } catch (err) {

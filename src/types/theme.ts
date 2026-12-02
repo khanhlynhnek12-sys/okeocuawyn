@@ -14,14 +14,18 @@ export interface SiteAppearance {
 export const DEFAULT_HOME_GREETING =
   'Chiếc ổ nhỏ xinh chứa các vị kẹo ngọt, mặn, đắng và cay đợi các nàng thưởng thức';
 
+export const DEFAULT_LOADING_BG_URL = '/assets/aistudio/image_387e9681.png';
+export const DARK_MODE_FLORAL_BG_URL = '/assets/aistudio/image_87823d0a.png';
+export const DARK_MODE_FRAME_BG_URL = '/assets/aistudio/image_a2207f71.png';
+
 export const DEFAULT_APPEARANCE: SiteAppearance = {
   avatarUrl: '',
   pageBgUrl: '',
   frameBgUrl: '',
-  loadingBgUrl: '',
+  loadingBgUrl: DEFAULT_LOADING_BG_URL,
   pageBgOpacity: 0.72,
   frameBgOpacity: 0.85,
-  loadingBgOpacity: 0.78,
+  loadingBgOpacity: 0.9,
   homeAnnouncement: '',
   homeGreeting: DEFAULT_HOME_GREETING,
   featuredCharacterId: '',
