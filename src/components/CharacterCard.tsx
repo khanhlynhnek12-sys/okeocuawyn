@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { ArrowUpRight, Heart } from 'lucide-react';
 import { Character } from '../types/character';
+import { resolveCharacterCardTheme } from '../utils/characterCardTheme';
 import { CharacterImage } from './CharacterImage';
 import { CoquetteCornerDecor } from './CoquetteCornerDecor';
 
@@ -26,6 +28,11 @@ export function CharacterCard({
   const hasAnyStory = Boolean(backstoryText || firstMessageText);
   const flavorLabel = character.flavor.trim();
 
+  const cardTheme = useMemo(
+    () => resolveCharacterCardTheme(character),
+    [character]
+  );
+
   return (
     <div
       role="button"
@@ -40,11 +47,22 @@ export function CharacterCard({
           onSelect(character);
         }
       }}
-      className="group relative flex h-[228px] cursor-pointer flex-row items-stretch rounded-2xl border border-[#EED9DE] bg-white text-left transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#D9A7B5] hover:shadow-[0_12px_28px_-14px_rgba(140,38,68,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A80D47] sm:h-[256px] dark:border-[#392935] dark:bg-[#1E1721] dark:hover:border-[#70465D] dark:hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65)]"
+      className={`group relative flex h-[228px] cursor-pointer flex-row items-stretch rounded-2xl border text-left transition-all duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 sm:h-[256px] dark:hover:shadow-[0_14px_30px_-14px_rgba(0,0,0,0.65)] ${cardTheme.cardSurfaceClass}`}
     >
-      <CoquetteCornerDecor enabled={effectsEnabled} seed={index} />
+      <CoquetteCornerDecor
+        theme={cardTheme.id}
+        enabled={effectsEnabled}
+        seed={index}
+      />
 
-      <div className="relative w-28 shrink-0 self-stretch overflow-hidden rounded-l-[15px] border-r border-[#F4E6E9] sm:w-44 md:w-48 dark:border-[#332430]">
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-[4px] z-[5] rounded-[13px] ${cardTheme.innerFrameClass}`}
+      />
+
+      <div
+        className={`relative w-28 shrink-0 self-stretch overflow-hidden rounded-l-[15px] border-r sm:w-44 md:w-48 ${cardTheme.imageBorderClass}`}
+      >
         <CharacterImage
           src={character.imageUrl}
           name={character.name}
@@ -56,7 +74,7 @@ export function CharacterCard({
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-4 pr-5 sm:p-5 sm:pr-7">
         <div className="shrink-0">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 pr-6 text-[11px] font-medium text-[#7A636A] sm:text-xs dark:text-[#A9959E]">
-            <span className="truncate font-semibold text-[#A80D47] dark:text-[#FB7185]">
+            <span className={`truncate font-semibold ${cardTheme.accentTextClass}`}>
               {character.genre || 'Chưa phân loại'}
             </span>
             {flavorLabel && (
@@ -64,7 +82,7 @@ export function CharacterCard({
                 <span aria-hidden="true" className="text-[#C7B0B7] dark:text-[#6D5662]">
                   ·
                 </span>
-                <span className="truncate text-[#8C4E62] dark:text-[#E5B8C7]">
+                <span className={`truncate ${cardTheme.subAccentTextClass}`}>
                   {flavorLabel}
                 </span>
               </>
@@ -94,11 +112,13 @@ export function CharacterCard({
                 <div
                   className={
                     backstoryText
-                      ? 'border-t border-dashed border-[#F0DCE1] pt-2 dark:border-[#382936]'
+                      ? `border-t border-dashed pt-2 ${cardTheme.storyDividerClass}`
                       : ''
                   }
                 >
-                  <span className="block text-[10px] font-bold tracking-wide text-[#A80D47]/80 uppercase dark:text-[#FB7185]/85">
+                  <span
+                    className={`block text-[10px] font-bold tracking-wide uppercase opacity-85 ${cardTheme.accentTextClass}`}
+                  >
                     Tin nhắn đầu
                   </span>
                   <p className="mt-0.5 whitespace-pre-line text-xs leading-relaxed text-[#57454B] sm:text-[13px] dark:text-[#D5C3CC]">
@@ -114,7 +134,9 @@ export function CharacterCard({
           )}
         </div>
 
-        <div className="mt-3 flex shrink-0 items-center justify-between gap-2 border-t border-[#F7EAED] pt-2.5 pr-5 text-xs font-semibold text-[#241B1E] dark:border-[#332430] dark:text-[#F5ECF0]">
+        <div
+          className={`mt-3 flex shrink-0 items-center justify-between gap-2 border-t pt-2.5 pr-5 text-xs font-semibold text-[#241B1E] dark:text-[#F5ECF0] ${cardTheme.dividerClass}`}
+        >
           <span className="inline-flex items-center gap-1 transition-colors group-hover:text-[#A80D47] dark:group-hover:text-[#FB7185]">
             <span>Mở hồ sơ</span>
             <ArrowUpRight

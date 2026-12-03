@@ -25,7 +25,8 @@ export function HeroOrnamentalBanner({
   effectsEnabled = true,
   isDarkMode = false,
 }: HeroOrnamentalBannerProps) {
-  const uid = useId();
+  const rawUid = useId();
+  const uid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
   const modeKey = isDarkMode ? `d-${uid}` : `l-${uid}`;
   const safeAvatar = sanitizeImageSrc(avatarUrl);
   const effectiveFrameBgUrl = isDarkMode ? DARK_MODE_FRAME_BG_URL : frameBgUrl;

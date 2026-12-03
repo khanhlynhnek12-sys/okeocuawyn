@@ -18,6 +18,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { User, onAuthStateChanged } from 'firebase/auth';
+import { AboutOwnerCard } from './components/AboutOwnerCard';
 import { AdminModal } from './components/AdminModal';
 import { AnimatedFlowerBackdrop } from './components/AnimatedFlowerBackdrop';
 import { CandyGachaSection } from './components/CandyGachaSection';
@@ -1852,53 +1853,11 @@ export default function App() {
         )}
 
         {activeTab === 'about' && (
-          <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-            <button
-              type="button"
-              onClick={() => navigateTo('home')}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#A80D47] hover:underline dark:text-[#FB7185]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Quay lại Trang chủ</span>
-            </button>
-
-            <div className="mt-4 rounded-3xl border border-[#EED9DE] bg-white p-7 sm:p-10 leading-relaxed dark:border-[#392935] dark:bg-[#1E1721]">
-              <p className="text-xs font-semibold text-[#A80D47] dark:text-[#FB7185]">
-                Giới thiệu
-              </p>
-              <h1 className="mt-2 font-[family-name:var(--font-script)] text-3xl text-[#A80D47] sm:text-4xl dark:text-[#FB7185]">
-                1 chút về chủ chiếc ổ này
-              </h1>
-              <div className="mt-5 space-y-2 text-sm text-[#5E4A50] sm:text-base dark:text-[#D9C7CF]">
-                <p className="font-bold text-[#A80D47] dark:text-[#FB7185]">⋆୨୧˚𝓟𝓲𝓷𝓟𝓸𝓼𝓽-𝓐𝓫𝓸𝓾𝓜𝓮˚୨୧⋆</p>
-                <p>જ⁀➴ ♡ Name: Lâm Hy</p>
-                <p>જ⁀➴ ♡ Nickname: Wyn or Hy Hy</p>
-                <p>જ⁀➴ ♡ Thể loại: Đa dạng ( chủ yếu ngọt và ngược không làm 18+/NSFW chỉ có SFW )</p>
-                <p>જ⁀➴ ♡ Tâm tư giới thiệu: Chắc có lẽ là cơ duyên đưa Wyn đến với thế giới chatbot ´꒳` Từ một user vô danh, Wyn thử một lần mang những đứa con tinh thần ra mắt mọi người 🎀. Được đón nhận và ủng hộ là niềm vui của Wyn. Cảm ơn mọi người nhiều nha ᰔᩚᰔᩚᰔᩚ</p>
-                <p>જ⁀➴ ♡ Wyn có sử dụng sự trợ giúp của AI</p>
-                <p className="font-mono text-xs text-[#9E888F] py-1">˚𓍯𓂃𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧𓏧♡</p>
-                <p className="font-bold text-[#A80D47] dark:text-[#FB7185]">┊𝓜ộ𝓽 𝓬𝓱ú𝓽 𝓵ờ𝓲 𝔂ê𝓾┊</p>
-                <p>౨ৎ Gói ghém những hương vị kẹo ngọt để bạn chọn cho mình một chiếc ổ xinh xinh, cùng đôi dòng tâm tư nhỏ nhắn gửi đến các nàng.</p>
-              </div>
-
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => navigateTo('characters')}
-                  className="rounded-xl bg-[#A80D47] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#8E0A3B] dark:bg-[#E11D48] dark:hover:bg-[#BE123C]"
-                >
-                  Mở Ổ chứa kẹo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('home')}
-                  className="rounded-xl border border-[#E7C6CE] bg-[#FDF6F7] px-5 py-2.5 text-xs font-semibold text-[#A80D47] transition-colors hover:bg-[#FCEEF2] dark:border-[#423040] dark:bg-[#2A1F2D] dark:text-[#FDA4AF]"
-                >
-                  Về Trang chủ
-                </button>
-              </div>
-            </div>
-          </div>
+          <AboutOwnerCard
+            effectsEnabled={displaySettings.effectsEnabled}
+            onBackHome={() => navigateTo('home')}
+            onOpenCharacters={() => navigateTo('characters')}
+          />
         )}
       </main>
 

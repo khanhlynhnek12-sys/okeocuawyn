@@ -1024,6 +1024,27 @@ html[data-accent="caramel"] {
   animation: card-heart-tremble 3.6s ease-in-out infinite;
 }
 
+@keyframes chibi-trot {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) rotate(-3deg);
+  }
+  25% {
+    transform: translate3d(0px, -6px, 0) rotate(2deg);
+  }
+  50% {
+    transform: translate3d(0px, 0px, 0) rotate(-1.5deg);
+  }
+  75% {
+    transform: translate3d(0px, -5px, 0) rotate(2.5deg);
+  }
+}
+
+.animate-chibi-trot {
+  transform-origin: 50% 85%;
+  animation: chibi-trot 0.56s ease-in-out infinite;
+}
+
 .candy-card-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgba(168, 13, 71, 0.28) transparent;

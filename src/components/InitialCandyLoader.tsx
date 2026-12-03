@@ -27,7 +27,8 @@ function PastelButterfly({
   effectsEnabled?: boolean;
   className?: string;
 }) {
-  const gradId = useId();
+  const rawGradId = useId();
+  const gradId = `bf-${rawGradId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <svg
       width={size}
@@ -126,7 +127,8 @@ export function InitialCandyLoader({
   effectsEnabled = true,
   onFinish,
 }: InitialCandyLoaderProps) {
-  const [progress, setProgress] = useState(12);
+  const [isEntering, setIsEntering] = useState(false);
+  const [enterProgress, setEnterProgress] = useState(0);
   const [isLeaving, setIsLeaving] = useState(false);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
@@ -140,6 +142,7 @@ export function InitialCandyLoader({
   const [leavingSlot, setLeavingSlot] = useState<0 | 1 | null>(null);
   const [bgMediaError, setBgMediaError] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
+  const [chibiError, setChibiError] = useState(false);
 
   useEffect(() => {
     setBgMediaError(false);
@@ -343,40 +346,64 @@ export function InitialCandyLoader({
   }, [resolvedVideoSrc]);
 
   useEffect(() => {
+    if (!isEntering) return;
+
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+    let finishTimer = 0;
+    let fadeTimer = 0;
+    let rafId = 0;
+
     if (prefersReduced) {
-      setProgress(100);
-      return;
+      setEnterProgress(100);
+      finishTimer = window.setTimeout(() => {
+        setIsLeaving(true);
+        fadeTimer = window.setTimeout(() => onFinishRef.current(), 320);
+      }, 450);
+      return () => {
+        window.clearTimeout(finishTimer);
+        window.clearTimeout(fadeTimer);
+      };
     }
 
     const startTime = performance.now();
-    const duration = 1200;
-    let rafId = 0;
+    const duration = 2100;
 
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const t = Math.min(1, elapsed / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      setProgress(Math.min(100, Math.round(12 + eased * 88)));
+      // Smooth ease-in-out curve so the chibi starts briskly, cruises cleanly, and lands softly at 100%
+      const eased =
+        t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const pct = Math.min(100, eased * 100);
+      setEnterProgress(pct);
 
       if (t < 1) {
         rafId = window.requestAnimationFrame(tick);
+      } else {
+        setEnterProgress(100);
+        finishTimer = window.setTimeout(() => {
+          setIsLeaving(true);
+          fadeTimer = window.setTimeout(() => onFinishRef.current(), 360);
+        }, 260);
       }
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(finishTimer);
+      window.clearTimeout(fadeTimer);
+    };
+  }, [isEntering]);
 
   const handleEnter = () => {
-    if (isLeaving) return;
+    if (isEntering || isLeaving) return;
     window.dispatchEvent(new CustomEvent('wyn-start-music'));
-    setProgress(100);
-    setIsLeaving(true);
-    window.setTimeout(() => onFinishRef.current(), 360);
+    setEnterProgress(0);
+    setIsEntering(true);
   };
 
   const handleEnterRef = useRef(handleEnter);
@@ -384,6 +411,9 @@ export function InitialCandyLoader({
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         handleEnterRef.current();
@@ -392,6 +422,16 @@ export function InitialCandyLoader({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  const roundedProgress = Math.round(enterProgress);
+  const loadingStatusText =
+    roundedProgress < 35
+      ? 'Đang mở cửa Ổ kẹo của Wyn...'
+      : roundedProgress < 75
+        ? 'Đang gói những viên kẹo ngọt...'
+        : roundedProgress < 100
+          ? 'Sắp tới nơi rồi nè...'
+          : 'Chào mừng bạn vô ổ!';
 
   return (
     <div
@@ -837,7 +877,7 @@ export function InitialCandyLoader({
             aria-hidden="true"
             viewBox="0 0 110 120"
             fill="none"
-            className={`pointer-events-none absolute right-[6%] bottom-[8%] h-28 w-26 drop-shadow-[2px_4px_0_rgba(147,197,253,0.45)] sm:right-[11%] sm:h-32 sm:w-28 ${
+            className={`pointer-events-none absolute right-[1%] bottom-[1%] z-0 h-24 w-22 drop-shadow-[2px_4px_0_rgba(147,197,253,0.45)] sm:right-[4%] sm:bottom-[2%] sm:h-28 sm:w-24 ${
               effectsEnabled ? 'animate-charm-sway' : ''
             }`}
           >
@@ -1071,47 +1111,109 @@ export function InitialCandyLoader({
             </p>
           </div>
 
-          {/* Glossy Mint-Green Pill Button: Vô ổ */}
-          <div className="relative z-20 mt-6 inline-flex flex-col items-center">
-            <button
-              type="button"
-              onClick={handleEnter}
-              className="relative min-w-[230px] rounded-full border-[1.5px] border-[#18181B] bg-gradient-to-b from-[#FFFFFF] via-[#CBF7D8] to-[#7BE09C] px-12 py-2.5 text-base font-extrabold tracking-wide text-[#18181B] shadow-[0_6px_18px_rgba(30,64,175,0.22)] transition-all hover:scale-[1.03] hover:brightness-105 active:translate-y-0.5 sm:min-w-[270px] sm:py-3 sm:text-lg"
-            >
-              Vô ổ
-            </button>
+          {/* Glossy Mint-Green Pill Button -> Transforms smoothly into Interactive Chibi Loading Bar */}
+          <div className="relative z-20 mt-4 flex min-h-[132px] w-full max-w-md flex-col items-center justify-end overflow-visible sm:min-h-[146px]">
+            <img
+              src="/assets/chibi_loader_runner.png"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+              fetchPriority="high"
+              onError={() => setChibiError(true)}
+              className="pointer-events-none absolute h-0 w-0 opacity-0"
+            />
+            {!isEntering ? (
+              <button
+                type="button"
+                onClick={handleEnter}
+                className="relative my-auto min-w-[230px] rounded-full border-[1.5px] border-[#18181B] bg-gradient-to-b from-[#FFFFFF] via-[#CBF7D8] to-[#7BE09C] px-12 py-2.5 text-base font-extrabold tracking-wide text-[#18181B] shadow-[0_6px_18px_rgba(30,64,175,0.22)] transition-all hover:scale-[1.03] hover:brightness-105 active:translate-y-0.5 sm:min-w-[270px] sm:py-3 sm:text-lg"
+              >
+                Vô ổ
+              </button>
+            ) : (
+              <div
+                role="progressbar"
+                aria-label="Đang tải vào Ổ kẹo của Wyn"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={roundedProgress}
+                className="w-full overflow-visible px-2"
+              >
+                {/* Track + Chibi Runner */}
+                <div className="relative h-6 w-full rounded-full border-[2px] border-[#18181B] bg-white/85 p-1 shadow-[0_8px_20px_rgba(30,64,175,0.24),3px_4px_0_#18181B] backdrop-blur-xs dark:bg-[#192440]/90">
+                  {/* Running background-removed chibi clamped cleanly over the progress track */}
+                  <div
+                    style={{
+                      left: `calc(28px + (100% - 56px) * ${(enterProgress / 100).toFixed(4)})`,
+                    }}
+                    className="pointer-events-none absolute bottom-[calc(100%-2px)] z-30 -translate-x-1/2 select-none"
+                  >
+                    <div
+                      className={`relative flex h-20 w-20 items-end justify-center sm:h-24 sm:w-24 ${
+                        effectsEnabled ? 'animate-chibi-trot motion-reduce:animate-none' : ''
+                      }`}
+                    >
+                      {!chibiError ? (
+                        <img
+                          src="/assets/chibi_loader_runner.png"
+                          alt=""
+                          decoding="async"
+                          onError={() => setChibiError(true)}
+                          className="h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(30,58,138,0.28)]"
+                        />
+                      ) : (
+                        <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#18181B] bg-[#FFE4F0] text-[#A80D47] shadow-[2px_2px_0_#18181B]">
+                          <Candy className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Progress capsule fill */}
+                  <div className="relative h-full w-full overflow-hidden rounded-full bg-[#E2EEFF]/75 dark:bg-[#24345C]">
+                    <div
+                      style={{
+                        width: `${enterProgress}%`,
+                      }}
+                      className="relative h-full rounded-full bg-gradient-to-r from-[#7BE09C] via-[#93C5FD] to-[#F9A8D4]"
+                    >
+                      <div className="absolute inset-x-1 top-0.5 h-1 rounded-full bg-white/65" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Loading status caption + percentage */}
+                <div className="mt-2.5 flex items-center justify-between gap-2 px-1 text-xs font-bold text-[#1E3A8A] dark:text-[#E0F2FE]">
+                  <span className="truncate drop-shadow-[0_1px_2px_rgba(255,255,255,0.75)] dark:drop-shadow-none">
+                    {loadingStatusText}
+                  </span>
+                  <span className="shrink-0 rounded-md border border-[#18181B] bg-[#FFF8B8] px-2 py-0.5 font-mono text-[11px] font-extrabold tabular-nums text-[#18181B] shadow-[2px_2px_0_#18181B]">
+                    {roundedProgress}%
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Bottom Row: Angled Loading Progress Bar Strip on Bottom-Right */}
+        {/* Bottom Row */}
         <div className="flex items-center justify-between pt-2">
           <span className="font-mono text-[11px] font-bold text-[#1E3A8A]/75 tabular-nums dark:text-[#BAE6FD]/80">
-            {progress < 100 ? `Loading ${progress}%` : 'Ready · 100%'}
+            {isEntering ? `Loading · ${roundedProgress}%` : 'Ready · Nhấn Vô ổ'}
           </span>
 
           <div className="flex items-center gap-1.5">
-            {/* Diagonal white stripes */}
             <div aria-hidden="true" className="flex items-center gap-1">
               {[0, 1, 2, 3, 4].map((i) => (
                 <span
                   key={i}
                   className={`block h-3 w-1.5 -skew-x-[24deg] transition-colors ${
-                    i < Math.ceil((progress / 100) * 5)
+                    !isEntering || i < Math.ceil((roundedProgress / 100) * 5)
                       ? 'bg-white shadow-xs'
                       : 'bg-white/40'
                   }`}
                 />
               ))}
-            </div>
-            {/* Solid capsule progress bar */}
-            <div className="h-3 w-16 overflow-hidden rounded-sm -skew-x-[24deg] bg-white/45 p-[1.5px]">
-              <div
-                style={{
-                  transform: `scaleX(${progress / 100})`,
-                  transformOrigin: 'left center',
-                }}
-                className="h-full w-full bg-white"
-              />
             </div>
           </div>
         </div>
