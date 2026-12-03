@@ -947,7 +947,7 @@ export default function App() {
                 ✦
               </span>
               <span
-                className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7C68D8] bg-clip-text font-[family-name:var(--font-script)] text-lg leading-none tracking-wide text-transparent drop-shadow-[0_2px_6px_rgba(222,62,124,0.22)] xl:text-xl dark:from-[#FFC4DF] dark:via-[#FFF0F6] dark:to-[#BBD8FF] dark:drop-shadow-[0_2px_8px_rgba(255,165,205,0.32)] ${
+                className={`inline-block bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7C68D8] bg-clip-text px-0.5 py-1 -my-1 font-[family-name:var(--font-script)] text-lg leading-[1.7] tracking-wide text-transparent drop-shadow-[0_2px_6px_rgba(222,62,124,0.22)] xl:text-xl dark:from-[#FFE4EE] dark:via-[#FFF0F6] dark:to-[#FDA4AF] dark:drop-shadow-[0_2px_8px_rgba(251,113,133,0.35)] ${
                   displaySettings.effectsEnabled ? 'animate-text-shimmer' : ''
                 }`}
               >
@@ -1250,7 +1250,7 @@ export default function App() {
                         ✦
                       </span>
                       <h1
-                        className={`bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7472DC] bg-clip-text font-[family-name:var(--font-script)] text-3xl leading-tight text-transparent drop-shadow-[0_3px_10px_rgba(222,62,124,0.22)] sm:text-4xl dark:from-[#FFE4EE] dark:via-[#FFF2F7] dark:to-[#FDA4AF] dark:drop-shadow-[0_3px_12px_rgba(251,113,133,0.35)] ${
+                        className={`inline-block bg-gradient-to-r from-[#A80D47] via-[#DE3E7C] to-[#7472DC] bg-clip-text px-1 py-1.5 -my-1.5 font-[family-name:var(--font-script)] text-3xl leading-[1.65] text-transparent drop-shadow-[0_3px_10px_rgba(222,62,124,0.22)] sm:text-4xl dark:from-[#FFE4EE] dark:via-[#FFF2F7] dark:to-[#FDA4AF] dark:drop-shadow-[0_3px_12px_rgba(251,113,133,0.35)] ${
                           displaySettings.effectsEnabled ? 'animate-text-shimmer' : ''
                         }`}
                       >
@@ -1407,7 +1407,7 @@ export default function App() {
                   ✦
                 </span>
                 <div>
-                  <h2 className="bg-gradient-to-r from-[#241B1E] via-[#A80D47] to-[#5B4F8A] bg-clip-text text-xl font-bold tracking-tight text-transparent sm:text-2xl dark:from-[#FFF0F6] dark:via-[#FDA4AF] dark:to-[#F9A8D4]">
+                  <h2 className="inline-block bg-gradient-to-r from-[#241B1E] via-[#A80D47] to-[#5B4F8A] bg-clip-text py-0.5 text-xl leading-snug font-bold tracking-tight text-transparent sm:text-2xl dark:from-[#FFF0F6] dark:via-[#FDA4AF] dark:to-[#F9A8D4]">
                     Nơi vào ổ
                   </h2>
                   <p className="mt-1 text-sm text-[#6E5960] dark:text-[#BBA7B0]">
@@ -1903,8 +1903,8 @@ export default function App() {
       </main>
 
       <footer className="relative z-10 border-t border-[#F2DFE3] bg-white/80 backdrop-blur-xs dark:border-[#2F222D] dark:bg-[#19131C]/85">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 pt-6 pb-20 text-xs text-[#6E5960] sm:flex-row sm:items-center sm:px-6 sm:pb-16 dark:text-[#BBA7B0]">
-          <span className="font-semibold text-[#241B1E] dark:text-[#F5ECF0]">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-6 gap-y-1.5 px-4 pt-2.5 pb-14 text-xs text-[#6E5960] sm:justify-between sm:px-48 sm:py-2.5 lg:px-56 dark:text-[#BBA7B0]">
+          <span className="text-[13px] leading-relaxed font-semibold text-[#241B1E] dark:text-[#F5ECF0]">
             Ổ kẹo của Wyn
           </span>
           <div className="flex items-center gap-5">

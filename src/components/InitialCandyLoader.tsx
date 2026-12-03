@@ -1063,10 +1063,10 @@ export function InitialCandyLoader({
 
           {/* Main Retro Butter-Yellow Headline: VÔ LỰA KẸO NÒ */}
           <div className="relative z-10 px-2">
-            <h1 className="text-4xl leading-none font-black tracking-tight text-[#FFF8B8] italic y2k-butter-title sm:text-6xl">
+            <h1 className="py-1 text-4xl leading-[1.35] font-black tracking-tight text-[#FFF8B8] italic y2k-butter-title sm:text-6xl">
               VÔ LỰA KẸO NÒ
             </h1>
-            <p className="mt-1.5 text-sm font-black tracking-wider text-[#F48FB1] y2k-pink-sub sm:text-base">
+            <p className="mt-1 py-0.5 text-sm leading-relaxed font-black tracking-wider text-[#F48FB1] y2k-pink-sub sm:text-base">
               ♥ Ổ KẸO CỦA WYN
             </p>
           </div>

@@ -513,14 +513,14 @@ export function HeroOrnamentalBanner({
       </div>
 
       {/* Bottom-Left Winged Circular Frame */}
-      <div className="pointer-events-none absolute bottom-0 left-1 z-30 sm:left-3">
+      <div className="pointer-events-none absolute bottom-0 left-2 z-30 sm:left-4">
         <div className="relative flex h-28 w-28 items-center justify-center sm:h-36 sm:w-36">
           <svg
             viewBox="0 0 180 180"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
-            className="absolute inset-0 h-full w-full drop-shadow-[0_4px_10px_rgba(130,145,195,0.3)] dark:drop-shadow-[0_4px_14px_rgba(145,25,60,0.45)]"
+            className="absolute inset-0 h-full w-full overflow-visible drop-shadow-[0_4px_10px_rgba(130,145,195,0.3)] dark:drop-shadow-[0_4px_14px_rgba(145,25,60,0.45)]"
           >
             <defs>
               <linearGradient id={`circleFrameRing-${modeKey}`} x1="20" y1="20" x2="160" y2="160" gradientUnits="userSpaceOnUse">
@@ -533,40 +533,93 @@ export function HeroOrnamentalBanner({
                 <stop offset="65%" stopColor={isDarkMode ? '#240B15' : '#F5EEFF'} />
                 <stop offset="100%" stopColor={isDarkMode ? '#14050B' : '#E2EBFF'} />
               </radialGradient>
+              <linearGradient id={`wingGradL-${modeKey}`} x1="36" y1="78" x2="-4" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor={isDarkMode ? '#6E1B34' : '#FFFFFF'} />
+                <stop offset="55%" stopColor={isDarkMode ? '#3E0D1D' : '#EAF2FF'} />
+                <stop offset="100%" stopColor={isDarkMode ? '#220610' : '#D0E0FA'} />
+              </linearGradient>
+              <linearGradient id={`wingGradR-${modeKey}`} x1="144" y1="78" x2="184" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor={isDarkMode ? '#6E1B34' : '#FFFFFF'} />
+                <stop offset="55%" stopColor={isDarkMode ? '#3E0D1D' : '#EAF2FF'} />
+                <stop offset="100%" stopColor={isDarkMode ? '#220610' : '#D0E0FA'} />
+              </linearGradient>
             </defs>
 
+            {/* Left Layered Feathered Wing */}
             <g
-              style={{ transformOrigin: '40px 88px' }}
+              style={{ transformOrigin: '36px 86px' }}
               className={effectsEnabled ? 'animate-wing-flap-left' : ''}
             >
+              {/* Lower tertiary feather */}
               <path
-                d="M34 90C18 80 10 62 20 50C28 60 36 68 42 74Z"
-                fill={wingFillUpper}
-                stroke={strokeWing}
-                strokeWidth="1.5"
-              />
-              <path
-                d="M32 104C14 102 6 88 14 74C22 82 30 88 38 92Z"
+                d="M36 92C22 92 10 95 6 105C14 114 27 110 40 104Z"
                 fill={wingFillLower}
                 stroke={strokeWing}
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              {/* Middle secondary feather */}
+              <path
+                d="M35 84C18 81 2 76 -4 62C-7 76 4 89 36 94Z"
+                fill={`url(#wingGradL-${modeKey})`}
+                stroke={strokeWing}
+                strokeWidth="1.45"
+                strokeLinejoin="round"
+              />
+              {/* Upper sweeping primary feather */}
+              <path
+                d="M38 77C23 64 11 45 -3 32C-10 49 4 71 36 85Z"
+                fill={`url(#wingGradL-${modeKey})`}
+                stroke={strokeWing}
                 strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              {/* Fine inner feather quill highlights */}
+              <path
+                d="M32 78C20 67 11 53 3 41M32 87C20 84 10 79 3 72M33 96C23 96 16 99 12 104"
+                stroke={isDarkMode ? '#F4A8BF' : '#FFFFFF'}
+                strokeOpacity={isDarkMode ? '0.55' : '0.85'}
+                strokeWidth="1.15"
+                strokeLinecap="round"
               />
             </g>
+
+            {/* Right Layered Feathered Wing */}
             <g
-              style={{ transformOrigin: '140px 88px' }}
+              style={{ transformOrigin: '144px 86px' }}
               className={effectsEnabled ? 'animate-wing-flap-right' : ''}
             >
+              {/* Lower tertiary feather */}
               <path
-                d="M146 90C162 80 170 62 160 50C152 60 144 68 138 74Z"
-                fill={wingFillUpper}
-                stroke={strokeWing}
-                strokeWidth="1.5"
-              />
-              <path
-                d="M148 104C166 102 174 88 166 74C158 82 150 88 142 92Z"
+                d="M144 92C158 92 170 95 174 105C166 114 153 110 140 104Z"
                 fill={wingFillLower}
                 stroke={strokeWing}
+                strokeWidth="1.4"
+                strokeLinejoin="round"
+              />
+              {/* Middle secondary feather */}
+              <path
+                d="M145 84C162 81 178 76 184 62C187 76 176 89 144 94Z"
+                fill={`url(#wingGradR-${modeKey})`}
+                stroke={strokeWing}
+                strokeWidth="1.45"
+                strokeLinejoin="round"
+              />
+              {/* Upper sweeping primary feather */}
+              <path
+                d="M142 77C157 64 169 45 183 32C190 49 176 71 144 85Z"
+                fill={`url(#wingGradR-${modeKey})`}
+                stroke={strokeWing}
                 strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              {/* Fine inner feather quill highlights */}
+              <path
+                d="M148 78C160 67 169 53 177 41M148 87C160 84 170 79 177 72M147 96C157 96 164 99 168 104"
+                stroke={isDarkMode ? '#F4A8BF' : '#FFFFFF'}
+                strokeOpacity={isDarkMode ? '0.55' : '0.85'}
+                strokeWidth="1.15"
+                strokeLinecap="round"
               />
             </g>
 
@@ -590,8 +643,8 @@ export function HeroOrnamentalBanner({
             {[
               [90, 26],
               [90, 154],
-              [26, 90],
-              [154, 90],
+              [30, 90],
+              [150, 90],
             ].map(([x, y], idx) => (
               <path
                 key={`star-${idx}`}
